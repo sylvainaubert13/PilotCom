@@ -1,0 +1,1680 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PilotCOM Suite | YVES Madeline SA</title>
+  
+  <!-- Tailwind CSS & FontAwesome -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  
+  <!-- SDK Officiel Supabase JS -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'sans-serif'] },
+          colors: {
+            pilot: {
+              dark: "#101B33",
+              secondary: "#1C2D4F",
+              surface: "#F5F7FB",
+              muted: "#64748B",
+              success: "#16A36A",
+              warning: "#E99A32",
+              danger: "#D94B4B"
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body { font-family: 'Inter', sans-serif; }
+    .site-view { display: none; }
+    .site-view.active { display: block; }
+    th.sortable { cursor: pointer; user-select: none; }
+    th.sortable:hover { background-color: #E2E8F0; }
+  </style>
+</head>
+<body class="bg-[#F5F7FB] text-[#101B33] min-h-screen antialiased flex flex-col justify-between">
+
+  <!-- BANDEAU DE CONNEXION SUPABASE EN DIRECT -->
+  <div class="bg-[#101B33] text-white px-6 py-2.5 text-xs flex flex-wrap items-center justify-between gap-3 border-b border-[#1C2D4F]">
+    <div class="flex items-center gap-2">
+      <span id="supabase-status-dot" class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>
+      <span id="label-supabase-status">Connexion à Supabase en cours...</span>
+    </div>
+
+    <div class="flex items-center gap-3">
+      <span class="text-slate-400 text-[11px] font-semibold">Société : <strong class="text-white">YVES Madeline SA</strong></span>
+      <span class="text-slate-500">•</span>
+      <span class="text-slate-400 text-[11px] font-semibold">Commercial : <strong class="text-emerald-400">Lucas AKIAN-HUGUES</strong></span>
+      <button onclick="chargerToutesDonnees()" class="ml-2 px-2.5 py-1 bg-[#1C2D4F] hover:bg-slate-700 text-slate-300 rounded text-[11px] font-bold border border-slate-600 transition-colors">
+        <i class="fa-solid fa-arrows-rotate mr-1 text-emerald-400"></i> Actualiser BDD
+      </button>
+    </div>
+  </div>
+
+  <!-- NAVIGATION SUPÉRIEURE -->
+  <header class="h-16 bg-white border-b border-slate-200 px-6 flex items-center justify-between sticky top-0 z-30 shadow-sm">
+    <div class="flex items-center gap-3">
+      <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-[#16A36A] to-[#25D386] flex items-center justify-center font-bold text-white shadow-md">PC</div>
+      <div>
+        <h1 class="text-base font-bold text-[#101B33] leading-none">PilotCOM</h1>
+        <p class="text-[10px] text-slate-500 mt-1 font-semibold">YVES Madeline SA • Lucas AKIAN-HUGUES</p>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-1.5 sm:gap-2 overflow-x-auto">
+      <button onclick="afficherVue('vue-accueil')" id="nav-btn-accueil" class="px-3 py-2 rounded-lg text-xs font-bold transition-all bg-slate-100 text-[#101B33] whitespace-nowrap">
+        <i class="fa-solid fa-table-cells-large mr-1"></i> Accueil
+      </button>
+      <button onclick="afficherVue('vue-devis')" id="nav-btn-devis" class="px-3 py-2 rounded-lg text-xs font-bold transition-all text-slate-600 hover:bg-slate-100 whitespace-nowrap">
+        <i class="fa-solid fa-chart-pie mr-1 text-[#16A36A]"></i> Devis
+      </button>
+      <button onclick="afficherVue('vue-terrain')" id="nav-btn-terrain" class="px-3 py-2 rounded-lg text-xs font-bold transition-all text-slate-600 hover:bg-slate-100 whitespace-nowrap">
+        <i class="fa-solid fa-route mr-1 text-blue-600"></i> Tournées & Clients
+      </button>
+      <button onclick="afficherVue('vue-agenda')" id="nav-btn-agenda" class="px-3 py-2 rounded-lg text-xs font-bold transition-all text-slate-600 hover:bg-slate-100 whitespace-nowrap">
+        <i class="fa-solid fa-calendar-week mr-1 text-amber-500"></i> Agenda Semaine
+      </button>
+      <button onclick="afficherVue('vue-suivi-visites')" id="nav-btn-suivi-visites" class="px-3 py-2 rounded-lg text-xs font-bold transition-all text-slate-600 hover:bg-slate-100 whitespace-nowrap">
+        <i class="fa-solid fa-chart-line mr-1 text-purple-600"></i> Suivi Visites
+      </button>
+    </div>
+  </header>
+
+  <!-- CONTENEUR DES VUES -->
+  <main class="flex-1 p-6 max-w-7xl mx-auto w-full">
+
+    <!-- ================= VUE 1 : ACCUEIL ================= -->
+    <div id="vue-accueil" class="site-view active space-y-10 py-8 text-center max-w-5xl mx-auto">
+      <div class="space-y-3">
+        <span class="text-xs font-bold uppercase tracking-wider text-emerald-800 bg-emerald-100 px-3 py-1 rounded-full">YVES Madeline SA</span>
+        <h2 class="text-3xl sm:text-4xl font-extrabold text-[#101B33]">Bienvenue sur PilotCOM</h2>
+        <p class="text-xs text-slate-500">Données chargées en direct depuis votre serveur Supabase.</p>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-4 gap-6 text-left">
+        <div onclick="afficherVue('vue-devis')" class="cursor-pointer bg-white border-2 border-slate-200 hover:border-[#16A36A] rounded-2xl p-6 shadow-sm hover:shadow-xl transition-all space-y-4">
+          <div class="w-10 h-10 rounded-xl bg-emerald-50 text-[#16A36A] flex items-center justify-center text-xl"><i class="fa-solid fa-chart-pie"></i></div>
+          <h3 class="text-base font-bold">Suivi des Devis</h3>
+          <p class="text-[11px] text-slate-500">Montants HT, ID Client (Col C), Nom Client (Col D) et relances programmables.</p>
+          <span class="inline-block py-1.5 px-3 bg-[#16A36A] text-white font-bold text-xs rounded-lg shadow">Ouvrir Devis →</span>
+        </div>
+
+        <div onclick="afficherVue('vue-terrain')" class="cursor-pointer bg-white border-2 border-slate-200 hover:border-blue-500 rounded-2xl p-6 shadow-sm hover:shadow-xl transition-all space-y-4">
+          <div class="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center text-xl"><i class="fa-solid fa-route"></i></div>
+          <h3 class="text-base font-bold">Tournées & Clients</h3>
+          <p class="text-[11px] text-slate-500">Clients dormants et nouveaux prospects du Calvados, fiches clients et GPS.</p>
+          <span class="inline-block py-1.5 px-3 bg-blue-600 text-white font-bold text-xs rounded-lg shadow">Ouvrir Tournées →</span>
+        </div>
+
+        <div onclick="afficherVue('vue-agenda')" class="cursor-pointer bg-white border-2 border-slate-200 hover:border-amber-500 rounded-2xl p-6 shadow-sm hover:shadow-xl transition-all space-y-4">
+          <div class="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center text-xl"><i class="fa-solid fa-calendar-week"></i></div>
+          <h3 class="text-base font-bold">Agenda Semaine</h3>
+          <p class="text-[11px] text-slate-500">Planning hebdomadaire avec export du compte-rendu des visites.</p>
+          <span class="inline-block py-1.5 px-3 bg-amber-600 text-white font-bold text-xs rounded-lg shadow">Ouvrir Agenda →</span>
+        </div>
+
+        <div onclick="afficherVue('vue-suivi-visites')" class="cursor-pointer bg-white border-2 border-slate-200 hover:border-purple-500 rounded-2xl p-6 shadow-sm hover:shadow-xl transition-all space-y-4">
+          <div class="w-10 h-10 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center text-xl"><i class="fa-solid fa-chart-line"></i></div>
+          <h3 class="text-base font-bold">Suivi Visites</h3>
+          <p class="text-[11px] text-slate-500">Volume des visites par mois et taux de devis émis.</p>
+          <span class="inline-block py-1.5 px-3 bg-purple-600 text-white font-bold text-xs rounded-lg shadow">Ouvrir Suivi →</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================= VUE 2 : DEVIS ================= -->
+    <div id="vue-devis" class="site-view space-y-6">
+      <div class="flex justify-between items-center">
+        <div>
+          <h2 class="text-2xl font-bold text-[#101B33]">Suivi des Devis Clients</h2>
+          <p class="text-xs text-slate-500">Montants en HT • Rédacteur (Col A) • ID Client (Col C) • Client (Col D) • Intitulé (Col E)</p>
+        </div>
+        <div class="flex gap-2">
+          <button onclick="chargerToutesDonnees()" class="px-3 py-2 bg-slate-100 hover:bg-slate-200 text-xs font-bold rounded-lg"><i class="fa-solid fa-arrows-rotate mr-1"></i> Actualiser</button>
+          <button onclick="openModalNouveauDevis()" class="px-4 py-2 bg-[#16A36A] hover:bg-emerald-700 text-white text-xs font-bold rounded-lg shadow">+ Nouveau Devis</button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm"><p class="text-xs font-semibold text-slate-500 uppercase">Devis en attente</p><p id="kpi-attente" class="text-2xl font-bold text-[#101B33] mt-1">0 € HT</p></div>
+        <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm"><p class="text-xs font-semibold text-slate-500 uppercase">Devis Signés</p><p id="kpi-signes" class="text-2xl font-bold text-[#16A36A] mt-1">0 € HT</p></div>
+        <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm"><p class="text-xs font-semibold text-slate-500 uppercase">À Relancer (Délai dépassé)</p><p id="kpi-relancer" class="text-2xl font-bold text-[#E99A32] mt-1">0</p></div>
+      </div>
+
+      <div id="zone-relances-urgentes" class="space-y-3"></div>
+
+      <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex flex-wrap gap-3">
+        <input type="text" id="filtre-recherche" oninput="appliquerFiltresDevis()" placeholder="Rechercher par N°, ID client, nom client, travaux..." class="flex-1 min-w-[200px] p-2 bg-[#F5F7FB] border rounded text-xs font-medium">
+        <select id="filtre-redacteur" onchange="appliquerFiltresDevis()" class="w-44 p-2 bg-[#F5F7FB] border rounded text-xs font-medium"><option value="ALL">Tous les rédacteurs</option></select>
+        <select id="filtre-statut" onchange="appliquerFiltresDevis()" class="w-40 p-2 bg-[#F5F7FB] border rounded text-xs font-medium"><option value="ALL">Tous les statuts</option><option value="A_RELANCER">À relancer</option><option value="ENVOYE">Envoyé</option><option value="EN_NEGOCIATION">En négociation</option><option value="ACCEPTE">Accepté</option><option value="REFUSE">Refusé</option></select>
+        <button onclick="reinitialiserFiltresDevis()" class="px-3 py-2 bg-slate-100 hover:bg-slate-200 text-xs font-bold rounded">Effacer</button>
+      </div>
+
+      <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-x-auto">
+        <table class="w-full text-left text-xs">
+          <thead class="bg-[#F5F7FB] border-b text-[11px] font-bold text-slate-600 uppercase">
+            <tr>
+              <th onclick="trierDevis('numero')" class="sortable px-4 py-3.5">Numéro</th>
+              <th onclick="trierDevis('id_client')" class="sortable px-4 py-3.5 text-slate-700 bg-slate-100/60 border-x">ID Client</th>
+              <th onclick="trierDevis('nom_client')" class="sortable px-5 py-3.5">Client (Nom_client)</th>
+              <th class="px-5 py-3.5">Intitulé</th>
+              <th onclick="trierDevis('redacteur')" class="sortable px-4 py-3.5">Rédacteur</th>
+              <th onclick="trierDevis('montant_ht')" class="sortable px-5 py-3.5 text-right">Montant HT</th>
+              <th onclick="trierDevis('date_emission')" class="sortable px-4 py-3.5">Émission</th>
+              <th onclick="trierDevis('prochaine_relance')" class="sortable px-4 py-3.5 text-amber-800 bg-amber-50/50">Prochaine Relance</th>
+              <th onclick="trierDevis('statut')" class="sortable px-4 py-3.5">Statut</th>
+              <th class="px-4 py-3.5 text-center">Action</th>
+            </tr>
+          </thead>
+          <tbody id="tbody-devis" class="divide-y divide-slate-100">
+            <tr><td colspan="10" class="p-6 text-center text-slate-400">Chargement des devis depuis Supabase...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ================= VUE 3 : TOURNÉES & CLIENTS ================= -->
+    <div id="vue-terrain" class="site-view space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h2 class="text-2xl font-bold text-[#101B33]">Prospection Terrain & Tournées</h2>
+          <p class="text-xs text-slate-500">Commercial : Lucas AKIAN-HUGUES • YVES Madeline SA</p>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button onclick="chargerToutesDonnees()" class="px-3 py-2 bg-slate-100 hover:bg-slate-200 text-xs font-bold rounded-lg"><i class="fa-solid fa-arrows-rotate mr-1"></i> Actualiser</button>
+          <button onclick="ouvrirModalVisitePonctuelle()" class="px-3.5 py-2 bg-purple-700 hover:bg-purple-800 text-white font-bold text-xs rounded-lg shadow-sm flex items-center gap-1.5">
+            <i class="fa-solid fa-bolt"></i> + Saisir Visite Ponctuelle
+          </button>
+          <button onclick="ouvrirModalCreerTournee()" class="px-3.5 py-2 bg-[#16A36A] hover:bg-emerald-700 text-white font-bold text-xs rounded-lg shadow">+ Créer une Tournée</button>
+          <button onclick="openModalAddNouveauClient()" class="px-3.5 py-2 bg-blue-700 hover:bg-blue-800 text-white font-bold text-xs rounded-lg shadow">+ Nouveau Client</button>
+          <button onclick="openModalAddDormant()" class="px-3.5 py-2 bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs rounded-lg shadow">+ Client Dormant</button>
+        </div>
+      </div>
+
+      <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex flex-wrap items-center justify-between gap-4">
+        <div class="flex items-center gap-3">
+          <label class="text-xs font-bold text-slate-700">Filtrer une date :</label>
+          <input type="date" id="date-tournee-sel" onchange="changerDateTournee()" class="p-2 bg-[#F5F7FB] border rounded-lg text-xs font-bold text-[#101B33]">
+          <button onclick="afficherToutesTournees()" class="px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs rounded-lg">Toutes les dates</button>
+          <button onclick="definirTourneeAujourdhui(true)" class="px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs rounded-lg">Aujourd'hui</button>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <button onclick="toggleReduireTournees()" id="btn-toggle-reduire" class="px-3.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs rounded-xl flex items-center gap-1.5 border">
+            <i class="fa-solid fa-compress mr-1"></i> Tout réduire par date
+          </button>
+          <a id="btn-gps-global" href="#" target="_blank" class="hidden px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-xl shadow flex items-center gap-2">
+            <i class="fa-solid fa-location-arrow"></i> GPS Multi-Arrêts
+          </a>
+        </div>
+      </div>
+
+      <!-- FEUILLE DE ROUTE DU JOUR -->
+      <div class="space-y-4">
+        <div class="flex justify-between items-center">
+          <h3 class="text-sm font-bold text-slate-800 flex items-center gap-2">
+            <i class="fa-solid fa-car text-emerald-600"></i> Feuille de route des tournées & visites
+          </h3>
+          <div class="flex items-center gap-3 text-xs font-semibold">
+            <span class="inline-flex items-center gap-1 text-amber-700"><span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span> Client Dormant</span>
+            <span class="inline-flex items-center gap-1 text-blue-700"><span class="w-2.5 h-2.5 rounded-full bg-blue-600"></span> Nouveau Client</span>
+            <span class="text-slate-500 font-medium" id="statut-visites-compteur">0 visite(s)</span>
+          </div>
+        </div>
+        <div id="container-tournees-groupees" class="space-y-4">
+          <p class="text-xs text-slate-400">Chargement des tournées...</p>
+        </div>
+      </div>
+
+      <!-- TABLEAU 1 : CLIENTS DORMANTS -->
+      <div class="space-y-3 pt-4">
+        <div class="flex justify-between items-center">
+          <h3 class="text-sm font-bold text-slate-800 flex items-center gap-2">
+            <span class="w-3 h-3 rounded-full bg-amber-500"></span>
+            <i class="fa-solid fa-user-clock text-amber-500"></i> Portefeuille des Clients Dormants (Supabase)
+          </h3>
+          <span class="text-xs text-amber-800 bg-amber-50 px-2.5 py-1 rounded-full font-bold border border-amber-200" id="compteur-dormants-total">0 client(s)</span>
+        </div>
+        <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-x-auto">
+          <table class="w-full text-left text-xs">
+            <thead class="bg-amber-50/50 border-b text-[11px] font-bold text-amber-900 uppercase">
+              <tr>
+                <th class="px-5 py-3.5">ID Client</th>
+                <th class="px-5 py-3.5">Noms</th>
+                <th class="px-5 py-3.5">Adresse</th>
+                <th class="px-5 py-3.5">Téléphone</th>
+                <th class="px-5 py-3.5 text-center text-slate-700 bg-amber-100/50 border-x">Dernier Contact</th>
+                <th class="px-5 py-3.5 text-center text-emerald-800 font-extrabold bg-emerald-50/70 border-x">
+                  <i class="fa-solid fa-clock-rotate-left mr-1"></i> Date Dernière Visite
+                </th>
+                <th class="px-5 py-3.5">Notes</th>
+                <th class="px-5 py-3.5 text-center">Action</th>
+              </tr>
+            </thead>
+            <tbody id="tbody-dormants" class="divide-y divide-slate-100">
+              <tr><td colspan="8" class="p-6 text-center text-slate-400">Chargement des clients dormants depuis Supabase...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- TABLEAU 2 : NOUVEAUX CLIENTS -->
+      <div class="space-y-3 pt-6">
+        <div class="flex justify-between items-center">
+          <h3 class="text-sm font-bold text-slate-800 flex items-center gap-2">
+            <span class="w-3 h-3 rounded-full bg-blue-600"></span>
+            <i class="fa-solid fa-user-plus text-blue-600"></i> Nouveaux Clients & Prospects (Supabase)
+          </h3>
+          <span class="text-xs text-blue-800 bg-blue-50 px-2.5 py-1 rounded-full font-bold border border-blue-200" id="compteur-nouveaux-total">0 client(s)</span>
+        </div>
+        <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-x-auto">
+          <table class="w-full text-left text-xs">
+            <thead class="bg-blue-50/50 border-b text-[11px] font-bold text-blue-900 uppercase">
+              <tr>
+                <th class="px-5 py-3.5">ID Client</th>
+                <th class="px-5 py-3.5">Noms</th>
+                <th class="px-5 py-3.5">Adresse</th>
+                <th class="px-5 py-3.5">Téléphone</th>
+                <th class="px-5 py-3.5">E-mail</th>
+                <th class="px-5 py-3.5">Notes</th>
+                <th class="px-5 py-3.5 text-center text-emerald-800 font-extrabold bg-emerald-50/70 border-x">
+                  <i class="fa-solid fa-clock-rotate-left mr-1"></i> Date Dernière Visite
+                </th>
+                <th class="px-5 py-3.5 text-center">Action</th>
+              </tr>
+            </thead>
+            <tbody id="tbody-nouveaux" class="divide-y divide-slate-100">
+              <tr><td colspan="8" class="p-6 text-center text-slate-400">Chargement des nouveaux clients depuis Supabase...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- ================= VUE 4 : AGENDA SEMAINE ================= -->
+    <div id="vue-agenda" class="site-view space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h2 class="text-2xl font-bold text-[#101B33]">Planning Hebdomadaire des Visites</h2>
+          <p class="text-xs text-slate-500">Vue à la semaine avec différenciation des clients dormants (Ambre) et nouveaux (Bleu).</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button onclick="exporterCompteRenduSemaine()" class="px-3.5 py-2 bg-emerald-700 hover:bg-emerald-800 text-white rounded-lg text-xs font-bold shadow-sm flex items-center gap-1.5">
+            <i class="fa-solid fa-file-export"></i> Exporter CR de la Semaine
+          </button>
+          <button onclick="naviguerSemaine(-1)" class="p-2 bg-white border border-slate-200 hover:bg-slate-50 rounded-lg text-xs font-bold text-slate-700 shadow-sm">
+            <i class="fa-solid fa-chevron-left mr-1"></i> Semaine préc.
+          </button>
+          <button onclick="revenirSemaineActuelle()" class="px-3.5 py-2 bg-slate-100 hover:bg-slate-200 rounded-lg text-xs font-bold text-[#101B33]">
+            Cette semaine
+          </button>
+          <button onclick="naviguerSemaine(1)" class="p-2 bg-white border border-slate-200 hover:bg-slate-50 rounded-lg text-xs font-bold text-slate-700 shadow-sm">
+            Semaine suiv. <i class="fa-solid fa-chevron-right ml-1"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- BANDEAU TITRE AGENDA -->
+      <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex flex-wrap items-center justify-between gap-4">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center text-lg font-bold">
+            <i class="fa-solid fa-calendar-week"></i>
+          </div>
+          <div>
+            <h3 class="text-sm font-extrabold text-[#101B33]" id="agenda-titre-semaine">Chargement...</h3>
+            <p class="text-[11px] text-slate-500" id="agenda-sous-titre-stats">0 rendez-vous planifiés</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-3 text-xs font-semibold">
+          <span class="inline-flex items-center gap-1 text-amber-800 bg-amber-50 px-2 py-0.5 rounded border border-amber-200"><span class="w-2 h-2 rounded-full bg-amber-500"></span> Dormant</span>
+          <span class="inline-flex items-center gap-1 text-blue-800 bg-blue-50 px-2 py-0.5 rounded border border-blue-200"><span class="w-2 h-2 rounded-full bg-blue-600"></span> Nouveau</span>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-6 gap-4 items-start" id="grille-agenda-semaine"></div>
+    </div>
+
+    <!-- ================= VUE 5 : SUIVI DES VISITES ================= -->
+    <div id="vue-suivi-visites" class="site-view space-y-6">
+      <div class="flex justify-between items-center">
+        <div>
+          <h2 class="text-2xl font-bold text-[#101B33]">Suivi Analytique des Visites & Conversion</h2>
+          <p class="text-xs text-slate-500">YVES Madeline SA • Performance de prospection terrain</p>
+        </div>
+        <div class="flex gap-2">
+          <button onclick="exporterCompteRenduSemaine()" class="px-3 py-2 bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold rounded-lg shadow-sm">
+            <i class="fa-solid fa-file-export mr-1"></i> Extraction CR Semaine
+          </button>
+          <button onclick="chargerToutesDonnees()" class="px-3 py-2 bg-slate-100 hover:bg-slate-200 text-xs font-bold rounded-lg">
+            <i class="fa-solid fa-arrows-rotate mr-1"></i> Actualiser
+          </button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+          <p class="text-xs font-semibold text-slate-500 uppercase">Visites Réalisées</p>
+          <p id="kpi-visites-faites" class="text-3xl font-extrabold text-[#16A36A] mt-2">0</p>
+        </div>
+        <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+          <p class="text-xs font-semibold text-slate-500 uppercase">Prospects Uniques Visités</p>
+          <p id="kpi-prospects-uniques" class="text-3xl font-extrabold text-[#101B33] mt-2">0</p>
+        </div>
+        <div class="bg-white p-5 rounded-2xl border-2 border-purple-500/30 bg-purple-50/20 shadow-sm">
+          <p class="text-xs font-bold text-purple-900 uppercase">Taux de Devis Émis</p>
+          <p id="kpi-taux-devis" class="text-3xl font-extrabold text-purple-700 mt-2">0 %</p>
+          <p class="text-[11px] text-purple-600 mt-1 font-medium"><span id="kpi-devis-ratio">0 sur 0</span></p>
+        </div>
+        <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+          <p class="text-xs font-semibold text-slate-500 uppercase">Montant Devis Émis</p>
+          <p id="kpi-montant-devis-terrain" class="text-3xl font-extrabold text-[#101B33] mt-2">0 € HT</p>
+        </div>
+      </div>
+
+      <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
+        <h3 class="text-base font-bold text-[#101B33] flex items-center gap-2">
+          <i class="fa-solid fa-calendar-days text-purple-600"></i> Nombre de Visites par Mois & Taux de Devis
+        </h3>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-xs">
+            <thead class="bg-[#F5F7FB] border-b text-[11px] font-bold text-slate-600 uppercase">
+              <tr>
+                <th class="px-5 py-3.5">Mois</th>
+                <th class="px-5 py-3.5 text-center">Visites Réalisées</th>
+                <th class="px-5 py-3.5 text-center">Visites Planifiées</th>
+                <th class="px-5 py-3.5 text-center">Devis Générés</th>
+                <th class="px-5 py-3.5 text-right">Taux de Transformation Terrain</th>
+              </tr>
+            </thead>
+            <tbody id="tbody-stats-mois" class="divide-y divide-slate-100">
+              <tr><td colspan="5" class="p-6 text-center text-slate-400">Chargement...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <footer class="p-4 text-center text-xs text-slate-400 border-t border-slate-200 bg-white">
+    PilotCOM Suite • YVES Madeline SA • Lucas AKIAN-HUGUES
+  </footer>
+
+  <!-- MODALES DE L'APPLICATION -->
+  <div id="modal-fiche-client" class="hidden fixed inset-0 z-50 bg-[#101B33]/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-2xl w-full p-6 shadow-2xl border space-y-5 max-h-[90vh] flex flex-col">
+      <div class="flex justify-between items-start border-b pb-3">
+        <div>
+          <div class="flex items-center gap-2">
+            <h3 class="text-lg font-bold text-[#101B33]" id="fiche-client-nom">Fiche Client</h3>
+            <span id="fiche-client-badge" class="px-2 py-0.5 rounded text-[10px] font-bold"></span>
+          </div>
+          <p class="text-xs text-slate-500 mt-0.5" id="fiche-client-id"></p>
+        </div>
+        <button onclick="closeModalFicheClient()" class="text-slate-400 text-lg">&times;</button>
+      </div>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs bg-slate-50 p-3.5 rounded-xl border">
+        <div><p class="text-slate-500 font-medium">Adresse :</p><p class="font-bold text-[#101B33] mt-0.5" id="fiche-client-adresse"></p></div>
+        <div><p class="text-slate-500 font-medium">Téléphone & E-mail :</p><p class="font-bold text-[#101B33] mt-0.5" id="fiche-client-contact"></p></div>
+        <div class="md:col-span-2 pt-1 border-t border-slate-200"><p class="text-slate-500 font-medium">Notes :</p><p class="text-slate-700 italic mt-0.5" id="fiche-client-notes"></p></div>
+      </div>
+      <div class="space-y-3 flex-1 overflow-y-auto pr-1">
+        <h4 class="font-extrabold text-xs text-[#101B33] flex items-center gap-2"><i class="fa-solid fa-clock-rotate-left text-emerald-600"></i> Historique des Visites Réalisées</h4>
+        <div id="fiche-historique-visites" class="space-y-2.5"></div>
+      </div>
+      <div class="flex justify-end gap-2 pt-2 border-t">
+        <button onclick="closeModalFicheClient()" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs rounded-lg">Fermer</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="modal-nouveau-devis" class="hidden fixed inset-0 z-50 bg-[#101B33]/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-xl w-full p-6 shadow-2xl border space-y-4">
+      <div class="flex justify-between items-center border-b pb-3"><h3 class="text-base font-bold text-[#101B33]">Nouveau Devis</h3><button onclick="closeModalNouveauDevis()" class="text-slate-400 text-lg">&times;</button></div>
+      <form onsubmit="soumettreDevis(event)" class="space-y-3 text-xs">
+        <div class="grid grid-cols-2 gap-3">
+          <div><label class="block font-bold mb-1">N° de Devis (Col B) *</label><input type="text" id="dev-numero" required class="w-full p-2 bg-[#F5F7FB] border rounded font-bold"></div>
+          <div><label class="block font-bold mb-1">Rédacteur (Col A) *</label><input type="text" id="dev-redacteur" value="Lucas AKIAN-HUGUES" required class="w-full p-2 bg-[#F5F7FB] border rounded font-semibold text-[#101B33]"></div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div><label class="block font-bold mb-1">ID Client (Col C)</label><input type="text" id="dev-id-client" placeholder="Ex: NOUV-01 ou 23723" class="w-full p-2 bg-[#F5F7FB] border rounded font-mono"></div>
+          <div><label class="block font-bold mb-1">Nom Client (Nom_client Col D) *</label><input type="text" id="dev-client" required class="w-full p-2 bg-[#F5F7FB] border rounded font-bold"></div>
+        </div>
+        <div><label class="block font-bold mb-1">Intitulé travaux (Col E) *</label><input type="text" id="dev-intitule" required placeholder="Ex: Remplacement 6 baies coulissantes alu" class="w-full p-2 bg-[#F5F7FB] border rounded"></div>
+        <div class="grid grid-cols-2 gap-3 bg-slate-50 p-3 rounded">
+          <div><label class="block font-bold mb-1">Montant HT (€) (Col F) *</label><input type="number" step="0.01" id="dev-ht" required oninput="calculerTTC()" class="w-full p-2 border rounded font-bold"></div>
+          <div><label class="block font-bold mb-1">Montant TTC (€) (Col G)</label><input type="number" step="0.01" id="dev-ttc" class="w-full p-2 bg-slate-100 border rounded"></div>
+        </div>
+        <div class="flex justify-end gap-2 pt-2"><button type="button" onclick="closeModalNouveauDevis()" class="px-4 py-2 font-semibold">Annuler</button><button type="submit" class="px-5 py-2.5 bg-[#16A36A] text-white font-bold rounded-lg">Enregistrer le Devis</button></div>
+      </form>
+    </div>
+  </div>
+
+  <div id="modal-email" class="hidden fixed inset-0 z-50 bg-[#101B33]/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-xl w-full p-6 shadow-2xl border space-y-4 max-h-[90vh] overflow-y-auto">
+      <div class="flex justify-between items-center border-b pb-3">
+        <div>
+          <h3 class="text-base font-bold text-[#101B33] flex items-center gap-2"><i class="fa-solid fa-clock-rotate-left text-[#16A36A]"></i> Relancer le Client</h3>
+          <p class="text-xs text-slate-500">Devis n° <strong id="relance-modal-num"></strong> • <span id="relance-modal-client"></span></p>
+        </div>
+        <button onclick="closeModalEmail()" class="text-slate-400 text-lg">&times;</button>
+      </div>
+      <div class="space-y-3.5 text-xs">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-slate-50 p-3.5 rounded-xl border">
+          <div><label class="block font-bold text-slate-700 mb-1">Date relance effectuée *</label><input type="date" id="relance-date-faite" onchange="calculerProchaineDateRelance()" class="w-full p-2 bg-white border rounded font-bold text-[#101B33]"></div>
+          <div><label class="block font-bold text-slate-700 mb-1">Mode *</label><select id="relance-mode" onchange="toggleModeRelance()" class="w-full p-2 bg-white border rounded font-semibold"><option value="EMAIL">✉️ E-mail</option><option value="TELEPHONE">📞 Appel téléphonique</option></select></div>
+        </div>
+        <div class="bg-amber-50/80 p-3.5 rounded-xl border border-amber-200 space-y-2">
+          <label class="block font-bold text-amber-900">Nouveau délai de rappel :</label>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div><label class="block font-semibold mb-1">Délai *</label><select id="relance-delai-select" onchange="calculerProchaineDateRelance()" class="w-full p-2 bg-white border rounded font-bold"><option value="7" selected>+ 7 jours</option><option value="14">+ 14 jours</option><option value="30">+ 30 jours</option><option value="CUSTOM">Date libre...</option></select></div>
+            <div><label class="block font-semibold mb-1">Prochaine date *</label><input type="date" id="relance-prochaine-date" class="w-full p-2 bg-white border rounded font-bold text-amber-900"></div>
+          </div>
+        </div>
+        <div id="section-email-champs" class="space-y-3 pt-1">
+          <div><label class="block font-bold mb-1">E-mail destinataire *</label><input type="email" id="modal-email-dest" class="w-full p-2.5 bg-[#F5F7FB] border rounded font-semibold"></div>
+          <div><label class="block font-bold mb-1">Objet</label><input type="text" id="modal-email-sujet" class="w-full p-2 bg-[#F5F7FB] border rounded"></div>
+          <div><label class="block font-bold mb-1">Message</label><textarea id="modal-email-body" rows="5" class="w-full p-3 border rounded leading-relaxed bg-white"></textarea></div>
+        </div>
+      </div>
+      <div class="flex justify-between items-center pt-3 border-t">
+        <button onclick="closeModalEmail()" class="px-3.5 py-2 text-xs font-semibold">Annuler</button>
+        <button onclick="validerRelanceAvecNouveauDelai()" id="btn-valider-relance" class="px-5 py-2.5 bg-[#16A36A] hover:bg-emerald-700 text-white text-xs font-bold rounded-xl shadow-md"><i class="fa-solid fa-check mr-1.5"></i> Valider la Relance</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="modal-creer-tournee" class="hidden fixed inset-0 z-50 bg-[#101B33]/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-2xl w-full p-6 shadow-2xl border space-y-4 max-h-[90vh] flex flex-col">
+      <div class="flex justify-between items-center border-b pb-3"><div><h3 class="text-base font-bold text-[#101B33]">Créer une Tournée Mixte</h3></div><button onclick="closeModalCreerTournee()" class="text-slate-400 text-lg">&times;</button></div>
+      <form onsubmit="soumettreCreationTournee(event)" class="space-y-4 text-xs flex-1 overflow-y-auto pr-1">
+        <div class="grid grid-cols-2 gap-3 bg-slate-50 p-3 rounded-xl border"><div><label class="block font-bold mb-1">Date *</label><input type="date" id="tournee-date" required class="w-full p-2 bg-white border rounded font-bold"></div><div><label class="block font-bold mb-1">Commercial *</label><input type="text" id="tournee-redacteur" required value="Lucas AKIAN-HUGUES" class="w-full p-2 bg-white border rounded font-semibold"></div></div>
+        <div><label class="block font-bold mb-1">Motif principal *</label><input type="text" id="tournee-motif" required value="Prospection terrain YVES Madeline SA" class="w-full p-2.5 bg-[#F5F7FB] border rounded"></div>
+        <div class="space-y-2">
+          <div class="flex flex-wrap justify-between items-center gap-2"><div class="flex items-center gap-2"><span class="font-bold">Clients :</span><button type="button" onclick="filtrerChecklistType('ALL')" class="px-2 py-0.5 rounded text-[10px] font-bold bg-slate-200">Tous</button><button type="button" onclick="filtrerChecklistType('DORMANT')" class="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-800">Dormants</button><button type="button" onclick="filtrerChecklistType('NOUVEAU')" class="px-2 py-0.5 rounded text-[10px] font-bold bg-blue-100 text-blue-800">Nouveaux</button></div></div>
+          <input type="text" id="recherche-checklist" oninput="filtrerChecklistTexte()" placeholder="Filtrer..." class="w-full p-2 border rounded text-xs bg-[#F5F7FB]">
+          <div id="checklist-clients" class="max-h-56 overflow-y-auto border rounded-xl p-2 space-y-1.5 divide-y divide-slate-100 bg-white"></div>
+        </div>
+        <div class="flex justify-between items-center pt-3 border-t"><span id="compteur-selection" class="font-bold text-emerald-700 text-xs">0 sélectionné(s)</span><div class="space-x-2"><button type="button" onclick="closeModalCreerTournee()" class="px-4 py-2 font-semibold">Annuler</button><button type="submit" class="px-5 py-2.5 bg-[#16A36A] text-white font-bold rounded-xl shadow">Générer la Tournée</button></div></div>
+      </form>
+    </div>
+  </div>
+
+  <div id="modal-cr" class="hidden fixed inset-0 z-50 bg-[#101B33]/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl border space-y-4 max-h-[90vh] overflow-y-auto">
+      <div class="flex justify-between items-center border-b pb-3"><h3 class="text-base font-bold text-[#101B33]">Compte-Rendu de Visite</h3><button onclick="closeModalCR()" class="text-slate-400 text-lg">&times;</button></div>
+      <form onsubmit="soumettreCR(event)" class="space-y-3 text-xs">
+        <input type="hidden" id="cr-id">
+        <div class="bg-emerald-50 p-3 rounded border"><p id="cr-nom" class="font-bold text-sm text-[#101B33]"></p><p id="cr-adresse" class="text-slate-600 text-[11px]"></p></div>
+        <div><label class="block font-bold mb-1">Motif *</label><input type="text" id="cr-motif" required class="w-full p-2.5 bg-[#F5F7FB] border rounded"></div>
+        <div><label class="block font-bold mb-1">Personnes rencontrées sur place *</label><input type="text" id="cr-personnes" required class="w-full p-2.5 bg-[#F5F7FB] border rounded font-semibold"></div>
+        <div class="grid grid-cols-2 gap-3"><div><label class="block font-bold mb-1">Téléphone</label><input type="tel" id="cr-tel" class="w-full p-2.5 bg-[#F5F7FB] border rounded"></div><div><label class="block font-bold mb-1">E-mail</label><input type="email" id="cr-email" class="w-full p-2.5 bg-[#F5F7FB] border rounded"></div></div>
+        <div><label class="block font-bold mb-1">Bilan / Actions décidées *</label><textarea id="cr-notes" rows="3" required class="w-full p-2.5 border rounded leading-relaxed"></textarea></div>
+        <div class="bg-amber-50 p-3.5 rounded-xl border border-amber-200 space-y-2.5">
+          <label class="flex items-center gap-2.5 cursor-pointer font-bold text-amber-900"><input type="checkbox" id="cr-nouveau-rdv-check" onchange="toggleSectionNouveauRdv()" class="w-4 h-4 text-emerald-600 rounded"><span>Fixer un nouveau rendez-vous</span></label>
+          <div id="section-nouveau-rdv" class="hidden space-y-2 pt-2 border-t border-amber-200/60"><div class="grid grid-cols-2 gap-2"><div><label class="block font-semibold mb-1">Date prochain RDV *</label><input type="date" id="cr-nouveau-rdv-date" class="w-full p-2 bg-white border rounded font-bold text-[#101B33]"></div><div><label class="block font-semibold mb-1">Motif prochain RDV *</label><input type="text" id="cr-nouveau-rdv-motif" value="Devis & métrage final" class="w-full p-2 bg-white border rounded"></div></div></div>
+        </div>
+        <div class="flex justify-end gap-2 pt-2 border-t"><button type="button" onclick="closeModalCR()" class="px-4 py-2 font-semibold">Annuler</button><button type="submit" class="px-5 py-2.5 bg-[#16A36A] text-white font-bold rounded-lg shadow-md">Enregistrer</button></div>
+      </form>
+    </div>
+  </div>
+
+  <div id="modal-export-cr" class="hidden fixed inset-0 z-50 bg-[#101B33]/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-3xl w-full p-6 shadow-2xl border space-y-4 max-h-[90vh] flex flex-col">
+      <div class="flex justify-between items-center border-b pb-3"><div><h3 class="text-base font-bold text-[#101B33]">Compte-Rendu Hebdomadaire des Visites</h3><p class="text-xs text-slate-500" id="export-sous-titre-semaine"></p></div><button onclick="closeModalExportCR()" class="text-slate-400 text-lg">&times;</button></div>
+      <div class="flex-1 overflow-y-auto border rounded-xl p-4 bg-slate-50 font-mono text-[11px] leading-relaxed text-slate-800 whitespace-pre-wrap select-all" id="export-texte-preview"></div>
+      <div class="flex flex-wrap justify-between items-center gap-2 pt-2 border-t"><button onclick="copierRapportTexte()" class="px-3.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs rounded-lg"><i class="fa-regular fa-copy mr-1"></i> Copier</button><div class="flex gap-2"><button onclick="closeModalExportCR()" class="px-4 py-2 font-semibold text-xs text-slate-600">Fermer</button><button onclick="telechargerExportCSV()" class="px-4 py-2 bg-[#16A36A] hover:bg-emerald-700 text-white font-bold text-xs rounded-lg shadow"><i class="fa-solid fa-file-csv mr-1"></i> Télécharger CSV</button></div></div>
+    </div>
+  </div>
+
+  <div id="modal-visite-ponctuelle" class="hidden fixed inset-0 z-50 bg-[#101B33]/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-xl w-full p-6 shadow-2xl border space-y-4 max-h-[90vh] overflow-y-auto">
+      <div class="flex justify-between items-center border-b pb-3"><div><h3 class="text-base font-bold text-[#101B33]">Visite Ponctuelle (Hors tournée)</h3></div><button onclick="closeModalVisitePonctuelle()" class="text-slate-400 text-lg">&times;</button></div>
+      <form onsubmit="soumettreVisitePonctuelle(event)" class="space-y-3 text-xs">
+        <div class="bg-purple-50 p-3 rounded-xl border border-purple-200"><label class="block font-bold text-purple-900 mb-1">Client (optionnel) :</label><select id="vp-select-client" onchange="preRemplirVisitePonctuelle()" class="w-full p-2 bg-white border border-purple-300 rounded text-xs font-semibold"><option value="">-- Saisie libre --</option></select></div>
+        <input type="hidden" id="vp-id-client">
+        <input type="hidden" id="vp-type-client" value="NOUVEAU">
+        <div class="grid grid-cols-2 gap-3"><div><label class="block font-bold mb-1">Date *</label><input type="date" id="vp-date" required class="w-full p-2 bg-[#F5F7FB] border rounded font-bold"></div><div><label class="block font-bold mb-1">Commercial *</label><input type="text" id="vp-redacteur" required value="Lucas AKIAN-HUGUES" class="w-full p-2 bg-[#F5F7FB] border rounded font-semibold text-[#101B33]"></div></div>
+        <div class="grid grid-cols-2 gap-3"><div><label class="block font-bold mb-1">Client *</label><input type="text" id="vp-noms" required class="w-full p-2.5 bg-[#F5F7FB] border rounded font-bold"></div><div><label class="block font-bold mb-1">Adresse *</label><input type="text" id="vp-adresse" required class="w-full p-2.5 bg-[#F5F7FB] border rounded"></div></div>
+        <div><label class="block font-bold mb-1">Motif *</label><input type="text" id="vp-motif" required value="Passage spontané / Relance" class="w-full p-2.5 bg-[#F5F7FB] border rounded"></div>
+        <div><label class="block font-bold mb-1">Personnes rencontrées *</label><input type="text" id="vp-personnes" required class="w-full p-2.5 bg-[#F5F7FB] border rounded font-semibold"></div>
+        <div class="grid grid-cols-2 gap-3"><div><label class="block font-bold mb-1">Téléphone</label><input type="tel" id="vp-tel" class="w-full p-2.5 bg-[#F5F7FB] border rounded"></div><div><label class="block font-bold mb-1">E-mail</label><input type="email" id="vp-email" class="w-full p-2.5 bg-[#F5F7FB] border rounded"></div></div>
+        <div><label class="block font-bold mb-1">Compte-rendu *</label><textarea id="vp-notes" rows="3" required class="w-full p-2.5 border rounded"></textarea></div>
+        <div class="flex justify-end gap-2 pt-2 border-t"><button type="button" onclick="closeModalVisitePonctuelle()" class="px-4 py-2 font-semibold">Annuler</button><button type="submit" class="px-5 py-2.5 bg-purple-700 text-white font-bold rounded-xl shadow">Enregistrer</button></div>
+      </form>
+    </div>
+  </div>
+
+  <div id="modal-add-nouveau-client" class="hidden fixed inset-0 z-50 bg-[#101B33]/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border space-y-4">
+      <div class="flex justify-between items-center border-b pb-3"><h3 class="text-base font-bold text-blue-900 flex items-center gap-2"><i class="fa-solid fa-user-plus text-blue-600"></i> Ajouter un Nouveau Client</h3><button onclick="closeModalAddNouveauClient()" class="text-slate-400 text-lg">&times;</button></div>
+      <form onsubmit="soumettreNouveauClient(event)" class="space-y-3 text-xs">
+        <div><label class="block font-bold text-slate-700 mb-1">Noms du Client *</label><input type="text" id="nouv-noms" required placeholder="Ex: IMMO DE FRANCE NORMANDIE" class="w-full p-2.5 bg-[#F5F7FB] border rounded font-semibold text-[#101B33]"></div>
+        <div><label class="block font-bold text-slate-700 mb-1">Adresse complète *</label><input type="text" id="nouv-adresse" required placeholder="Ex: 60 RUE SAINT-JEAN 14000 CAEN" class="w-full p-2.5 bg-[#F5F7FB] border rounded"></div>
+        <div class="grid grid-cols-2 gap-3"><div><label class="block font-bold text-slate-700 mb-1">Téléphone</label><input type="tel" id="nouv-tel" placeholder="02 31 00 00 00" class="w-full p-2.5 bg-[#F5F7FB] border rounded"></div><div><label class="block font-bold text-slate-700 mb-1">Email</label><input type="email" id="nouv-email" placeholder="contact@immo-normandie.fr" class="w-full p-2.5 bg-[#F5F7FB] border rounded"></div></div>
+        <div><label class="block font-bold text-slate-700 mb-1">Notes / Projet</label><textarea id="nouv-notes" rows="3" class="w-full p-2.5 bg-[#F5F7FB] border rounded"></textarea></div>
+        <div class="flex justify-end gap-2 pt-2"><button type="button" onclick="closeModalAddNouveauClient()" class="px-4 py-2 font-semibold">Annuler</button><button type="submit" class="px-5 py-2.5 bg-blue-700 text-white font-bold rounded-lg shadow">Enregistrer</button></div>
+      </form>
+    </div>
+  </div>
+
+  <div id="modal-add-dormant" class="hidden fixed inset-0 z-50 bg-[#101B33]/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border space-y-4">
+      <div class="flex justify-between items-center border-b pb-3"><h3 class="text-base font-bold text-amber-900 flex items-center gap-2"><i class="fa-solid fa-user-clock text-amber-600"></i> Ajouter un Client Dormant</h3><button onclick="closeModalAddDormant()" class="text-slate-400 text-lg">&times;</button></div>
+      <form onsubmit="soumettreDormant(event)" class="space-y-3 text-xs">
+        <div><label class="block font-bold mb-1">Noms *</label><input type="text" id="d-noms" required placeholder="Ex: SOGECIME" class="w-full p-2.5 bg-[#F5F7FB] border rounded font-semibold text-[#101B33]"></div>
+        <div><label class="block font-bold mb-1">Adresse complète *</label><input type="text" id="d-adresse" required class="w-full p-2.5 bg-[#F5F7FB] border rounded"></div>
+        <div class="grid grid-cols-2 gap-3"><div><label class="block font-bold mb-1">Téléphone</label><input type="tel" id="d-tel" class="w-full p-2.5 bg-[#F5F7FB] border rounded"></div><div><label class="block font-bold mb-1">Email</label><input type="email" id="d-email" class="w-full p-2.5 bg-[#F5F7FB] border rounded"></div></div>
+        <div><label class="block font-bold mb-1">Notes</label><textarea id="d-notes" rows="3" class="w-full p-2.5 bg-[#F5F7FB] border rounded"></textarea></div>
+        <div class="flex justify-end gap-2 pt-2"><button type="button" onclick="closeModalAddDormant()" class="px-4 py-2 font-semibold">Annuler</button><button type="submit" class="px-5 py-2.5 bg-amber-600 text-white font-bold rounded-lg shadow">Enregistrer</button></div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ================= LOGIQUE SUPABASE JS ================= -->
+  <script>
+    const RAW_SUPABASE_URL = "https://xyqhlqxwicbbyzqoudsi.supabase.co/rest/v1/";
+    const CLEAN_SUPABASE_URL = RAW_SUPABASE_URL.replace(/\/rest\/v1\/?$/, '').replace(/\/+$/, '');
+    const SUPABASE_ANON_KEY = "sb_publishable_eK7HQWjWvgUq56jKTA1Pgw_Szrvjb9j";
+    const ORG_ID_MADELINE = "11111111-1111-1111-1111-111111111111";
+
+    let supabaseClient = null;
+    let globalQuotes = [];
+    let globalDormants = [];
+    let globalNouveaux = [];
+    let globalVisites = [];
+    let errorDormants = null;
+    let errorNouveaux = null;
+    let dateTourneeActive = '';
+    let tourneeSectionsReduites = false;
+    let quoteFilters = { recherche: '', redacteur: 'ALL', statut: 'ALL', sortBy: 'date_emission', sortOrder: 'desc' };
+    let dateReferenceAgenda = new Date();
+    let devisEnRelance = null;
+
+    let metaTables = {
+      clients_dormants: { idCol: 'id', visiteCol: 'date_derniere_visite', telCol: 'telephone', emailCol: 'email' },
+      nouveaux_clients: { idCol: 'id', visiteCol: 'date_derniere_visite', telCol: 'telephone', emailCol: 'email' }
+    };
+
+    function esc(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function escJs(str) {
+      return String(str ?? '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+    }
+
+    // Normalisation tolérante des noms de colonnes (casse, accents, espaces, underscores)
+    function normalizeKey(k) {
+      return String(k || '')
+        .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase()
+        .replace(/[^a-z0-9]/g, '');
+    }
+
+    function findRealKey(row, candidates) {
+      if (!row || typeof row !== 'object') return null;
+      const keyMap = {};
+      for (const realKey of Object.keys(row)) {
+        keyMap[normalizeKey(realKey)] = realKey;
+      }
+      for (const cand of candidates) {
+        if (keyMap[cand] !== undefined) return keyMap[cand];
+      }
+      return null;
+    }
+
+    function findField(row, candidates, fallback = '') {
+      if (!row || typeof row !== 'object') return fallback;
+      const keyMap = {};
+      for (const realKey of Object.keys(row)) {
+        keyMap[normalizeKey(realKey)] = realKey;
+      }
+      for (const cand of candidates) {
+        const realKey = keyMap[cand];
+        if (realKey !== undefined && row[realKey] !== null && row[realKey] !== undefined && String(row[realKey]).trim() !== '') {
+          return row[realKey];
+        }
+      }
+      return fallback;
+    }
+
+    const ID_CANDIDATES = ['id', 'idclient', 'codeclient', 'numclient', 'numeroclient', 'ref', 'reference', 'code'];
+    const NOM_CANDIDATES = [
+      'noms', 'nom', 'nomclient', 'raisonsociale', 'societe', 'nomsociete',
+      'entreprise', 'nomentreprise', 'client', 'prospect', 'nomprospect',
+      'denomination', 'etablissement', 'enseigne', 'tiers', 'nomtiers',
+      'nomcomplet', 'fullname', 'name', 'libelle', 'intitule', 'designation', 'contact'
+    ];
+    const ADRESSE_CANDIDATES = ['adresse', 'adressepostale', 'adressecomplete', 'adresse1', 'rue', 'localisation', 'lieu'];
+    const TEL_CANDIDATES = ['telephone', 'tel', 'portable', 'mobile', 'numtel', 'numerotelephone', 'phone'];
+    const EMAIL_CANDIDATES = ['email', 'mail', 'courriel', 'adressemail', 'adresseemail'];
+    const DERNIER_CONTACT_CANDIDATES = ['derniercontact', 'datederniercontact', 'lastcontact', 'contactprecedent'];
+    const DERNIERE_VISITE_CANDIDATES = ['datedernierevisite', 'dernierevisite', 'lastvisit', 'datevisite'];
+    const NOTES_CANDIDATES = ['notes', 'note', 'commentaire', 'commentaires', 'observations', 'observation', 'remarque', 'remarques', 'projet', 'details'];
+
+    function mapClientRow(row) {
+      const idVal = findField(row, ID_CANDIDATES, '');
+      const nomVal = findField(row, NOM_CANDIDATES, '');
+      let adrVal = findField(row, ADRESSE_CANDIDATES, '');
+      if (!adrVal) {
+        const cp = findField(row, ['cp', 'codepostal'], '');
+        const ville = findField(row, ['ville', 'commune', 'localite'], '');
+        adrVal = [cp, ville].filter(Boolean).join(' ') || '-';
+      }
+
+      return {
+        id: String(idVal),
+        noms: nomVal ? String(nomVal) : `(Sans nom - colonnes: ${Object.keys(row).join(', ')})`,
+        adresse: String(adrVal),
+        telephone: String(findField(row, TEL_CANDIDATES, '-')),
+        email: String(findField(row, EMAIL_CANDIDATES, '')),
+        dernier_contact: String(findField(row, DERNIER_CONTACT_CANDIDATES, '-')),
+        date_derniere_visite: String(findField(row, DERNIERE_VISITE_CANDIDATES, '-')),
+        notes: String(findField(row, NOTES_CANDIDATES, ''))
+      };
+    }
+
+    function detectTableMeta(tableName, rows) {
+      if (!rows || rows.length === 0) return;
+      const sample = rows[0];
+      metaTables[tableName] = {
+        idCol: findRealKey(sample, ID_CANDIDATES) || 'id',
+        visiteCol: findRealKey(sample, DERNIERE_VISITE_CANDIDATES) || 'date_derniere_visite',
+        telCol: findRealKey(sample, TEL_CANDIDATES) || 'telephone',
+        emailCol: findRealKey(sample, EMAIL_CANDIDATES) || 'email'
+      };
+    }
+
+    window.onload = function() {
+      definirTourneeAujourdhui(false);
+      initialiserSupabase();
+    };
+
+    function initialiserSupabase() {
+      try {
+        supabaseClient = window.supabase.createClient(CLEAN_SUPABASE_URL, SUPABASE_ANON_KEY);
+        chargerToutesDonnees();
+      } catch (err) {
+        document.getElementById('label-supabase-status').innerHTML = `Erreur initialisation Supabase : ${esc(err.message)}`;
+        document.getElementById('supabase-status-dot').className = "w-2.5 h-2.5 rounded-full bg-red-500";
+      }
+    }
+
+    async function chargerToutesDonnees() {
+      if (!supabaseClient) return;
+
+      const statusLabel = document.getElementById('label-supabase-status');
+      const statusDot = document.getElementById('supabase-status-dot');
+      let erreurs = [];
+      errorDormants = null;
+      errorNouveaux = null;
+
+      try {
+        // 1. DEVIS
+        const { data: qData, error: qErr } = await supabaseClient
+          .from('quotes')
+          .select('*');
+
+        if (!qErr) {
+          globalQuotes = (qData || []).sort((a, b) => String(b.date_emission || '').localeCompare(String(a.date_emission || '')));
+        } else {
+          erreurs.push(`quotes: ${qErr.message}`);
+          console.error("Erreur quotes Supabase :", qErr);
+        }
+        renderKPIDevis(globalQuotes);
+        actualiserFiltreRedacteurs(globalQuotes);
+        appliquerFiltresDevis();
+
+        // 2. CLIENTS DORMANTS
+        const { data: dData, error: dErr } = await supabaseClient
+          .from('clients_dormants')
+          .select('*');
+
+        if (!dErr) {
+          detectTableMeta('clients_dormants', dData);
+          if (dData && dData.length > 0) console.log("Colonnes clients_dormants :", Object.keys(dData[0]));
+          globalDormants = (dData || []).map(mapClientRow).sort((a, b) => a.noms.localeCompare(b.noms, 'fr'));
+        } else {
+          errorDormants = dErr.message;
+          erreurs.push(`clients_dormants: ${dErr.message}`);
+          console.error("Erreur clients_dormants Supabase :", dErr);
+        }
+
+        // 3. NOUVEAUX CLIENTS
+        const { data: nData, error: nErr } = await supabaseClient
+          .from('nouveaux_clients')
+          .select('*');
+
+        if (!nErr) {
+          detectTableMeta('nouveaux_clients', nData);
+          if (nData && nData.length > 0) console.log("Colonnes nouveaux_clients :", Object.keys(nData[0]));
+          globalNouveaux = (nData || []).map(mapClientRow).sort((a, b) => a.noms.localeCompare(b.noms, 'fr'));
+        } else {
+          errorNouveaux = nErr.message;
+          erreurs.push(`nouveaux_clients: ${nErr.message}`);
+          console.error("Erreur nouveaux_clients Supabase :", nErr);
+        }
+
+        // 4. TOURNÉES
+        const { data: tData, error: tErr } = await supabaseClient
+          .from('tournees')
+          .select('*');
+
+        if (!tErr) {
+          globalVisites = (tData || []).sort((a, b) => String(b.date_tournee || '').localeCompare(String(a.date_tournee || '')));
+        } else {
+          erreurs.push(`tournees: ${tErr.message}`);
+          console.error("Erreur tournees Supabase :", tErr);
+        }
+
+        if (erreurs.length > 0) {
+          statusDot.className = "w-2.5 h-2.5 rounded-full bg-red-500";
+          statusLabel.innerHTML = `Erreur Supabase : <strong>${esc(erreurs.join(' | '))}</strong>`;
+        } else {
+          statusDot.className = "w-2.5 h-2.5 rounded-full bg-emerald-400";
+          statusLabel.innerHTML = `Connecté en direct : <strong>YVES Madeline SA</strong> (${globalDormants.length} dormants • ${globalNouveaux.length} nouveaux • ${globalQuotes.length} devis)`;
+        }
+
+        rendreVueTerrain();
+        afficherGrilleAgenda();
+        calculerEtRendreStatsSuivi();
+
+      } catch (e) {
+        console.error("Erreur de synchronisation Supabase :", e);
+        statusDot.className = "w-2.5 h-2.5 rounded-full bg-red-500";
+        statusLabel.innerHTML = `Erreur critique : <strong>${esc(e.message)}</strong>`;
+      }
+    }
+
+    function afficherVue(vueId) {
+      document.querySelectorAll('.site-view').forEach(v => v.classList.remove('active'));
+      const cible = document.getElementById(vueId);
+      if (cible) cible.classList.add('active');
+
+      document.querySelectorAll('header button').forEach(b => {
+        b.className = "px-3 py-2 rounded-lg text-xs font-bold transition-all text-slate-600 hover:bg-slate-100 whitespace-nowrap";
+      });
+      const btnActif = document.getElementById('nav-btn-' + vueId.replace('vue-', ''));
+      if (btnActif) btnActif.className = "px-3 py-2 rounded-lg text-xs font-bold transition-all bg-slate-100 text-[#101B33] whitespace-nowrap";
+    }
+
+    // ================= GESTION DES DEVIS =================
+    function renderKPIDevis(quotes) {
+      let enAttente = 0, signes = 0, aRelancer = 0;
+      quotes.forEach(q => {
+        const ht = Number(q.montant_ht) || 0;
+        if (['ENVOYE', 'A_RELANCER', 'EN_NEGOCIATION'].includes(q.statut)) enAttente += ht;
+        if (q.statut === 'ACCEPTE') signes += ht;
+        if (q.statut === 'A_RELANCER') aRelancer++;
+      });
+      document.getElementById('kpi-attente').innerText = enAttente.toLocaleString('fr-FR') + ' € HT';
+      document.getElementById('kpi-signes').innerText = signes.toLocaleString('fr-FR') + ' € HT';
+      document.getElementById('kpi-relancer').innerText = aRelancer;
+
+      const zoneUrgente = document.getElementById('zone-relances-urgentes');
+      zoneUrgente.innerHTML = '';
+      const urgentes = quotes.filter(q => q.statut === 'A_RELANCER');
+      urgentes.forEach(q => {
+        zoneUrgente.innerHTML += `
+          <div class="p-3 bg-red-50 border border-red-200 rounded-xl flex items-center justify-between text-xs">
+            <div><span class="font-bold text-[#101B33]">${esc(q.numero)} - [${esc(q.id_client || '-')}] ${esc(q.nom_client)} (${Number(q.montant_ht).toLocaleString('fr-FR')} € HT)</span><span class="text-slate-600 ml-2">${esc(q.intitule)} • Rédacteur : ${esc(q.redacteur)}</span></div>
+            <button onclick="ouvrirModalRelance('${escJs(q.numero)}')" class="px-3.5 py-1.5 bg-[#101B33] hover:bg-[#1C2D4F] text-white font-bold rounded-lg shadow-sm">Relancer</button>
+          </div>
+        `;
+      });
+    }
+
+    function actualiserFiltreRedacteurs(quotes) {
+      const select = document.getElementById('filtre-redacteur');
+      const val = select.value;
+      const redacteurs = [...new Set(quotes.map(q => q.redacteur).filter(Boolean))];
+      select.innerHTML = '<option value="ALL">Tous les rédacteurs</option>';
+      redacteurs.forEach(r => { select.innerHTML += `<option value="${esc(r)}">${esc(r)}</option>`; });
+      select.value = val;
+    }
+
+    function appliquerFiltresDevis() {
+      quoteFilters.recherche = (document.getElementById('filtre-recherche').value || '').trim().toLowerCase();
+      quoteFilters.redacteur = document.getElementById('filtre-redacteur').value;
+      quoteFilters.statut = document.getElementById('filtre-statut').value;
+
+      let resultats = globalQuotes.filter(q => {
+        const mR = !quoteFilters.recherche || 
+                   (q.numero && String(q.numero).toLowerCase().includes(quoteFilters.recherche)) || 
+                   (q.id_client && String(q.id_client).toLowerCase().includes(quoteFilters.recherche)) ||
+                   (q.nom_client && String(q.nom_client).toLowerCase().includes(quoteFilters.recherche)) || 
+                   (q.intitule && String(q.intitule).toLowerCase().includes(quoteFilters.recherche));
+        const mRed = (quoteFilters.redacteur === 'ALL') || (q.redacteur === quoteFilters.redacteur);
+        const mSt = (quoteFilters.statut === 'ALL') || (q.statut === quoteFilters.statut);
+        return mR && mRed && mSt;
+      });
+
+      resultats.sort((a, b) => {
+        let valA = a[quoteFilters.sortBy] ?? '';
+        let valB = b[quoteFilters.sortBy] ?? '';
+        return (valA < valB ? -1 : (valA > valB ? 1 : 0)) * (quoteFilters.sortOrder === 'asc' ? 1 : -1);
+      });
+
+      const tbody = document.getElementById('tbody-devis');
+      tbody.innerHTML = '';
+      if (resultats.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="10" class="p-6 text-center text-slate-400">Aucun devis trouvé dans la base de données.</td></tr>';
+        return;
+      }
+
+      resultats.forEach(q => {
+        tbody.innerHTML += `
+          <tr class="hover:bg-slate-50 transition-colors">
+            <td class="px-4 py-3.5 font-bold">${esc(q.numero)}</td>
+            <td class="px-4 py-3.5 font-mono text-slate-700 font-bold bg-slate-50/70 border-x">${esc(q.id_client || '-')}</td>
+            <td class="px-5 py-3.5 font-semibold text-[#101B33]">${esc(q.nom_client)}</td>
+            <td class="px-5 py-3.5 text-slate-600 truncate max-w-xs">${esc(q.intitule)}</td>
+            <td class="px-4 py-3.5"><span class="px-2 py-0.5 bg-slate-100 rounded text-[11px] font-semibold">${esc(q.redacteur)}</span></td>
+            <td class="px-5 py-3.5 text-right font-bold text-[#101B33] whitespace-nowrap">${Number(q.montant_ht || 0).toLocaleString('fr-FR')} € HT</td>
+            <td class="px-4 py-3.5 text-slate-500">${esc(q.date_emission)}</td>
+            <td class="px-4 py-3.5 text-amber-900 font-medium whitespace-nowrap bg-amber-50/40">${esc(q.prochaine_relance || '-')}</td>
+            <td class="px-4 py-3.5"><span class="px-2.5 py-1 rounded-full text-[10px] font-bold ${q.statut === 'ACCEPTE' ? 'bg-emerald-100 text-emerald-800' : (q.statut === 'REFUSE' ? 'bg-red-100 text-red-800' : 'bg-amber-100 text-amber-800')}">${esc(q.statut)}</span></td>
+            <td class="px-4 py-3.5 text-center space-x-2 whitespace-nowrap">
+              <button onclick="ouvrirModalRelance('${escJs(q.numero)}')" class="px-2.5 py-1 bg-[#101B33] hover:bg-[#1C2D4F] text-white text-[10px] font-bold rounded shadow-xs">Relancer</button>
+              ${q.statut !== 'ACCEPTE' ? `<button onclick="changerStatutDevis('${escJs(q.id)}', 'ACCEPTE')" class="text-xs font-bold text-emerald-600 hover:underline">Signer</button>` : ''}
+              ${q.statut !== 'REFUSE' ? `<button onclick="changerStatutDevis('${escJs(q.id)}', 'REFUSE')" class="text-xs font-bold text-red-600 hover:underline">Refuser</button>` : ''}
+            </td>
+          </tr>
+        `;
+      });
+    }
+
+    function reinitialiserFiltresDevis() {
+      document.getElementById('filtre-recherche').value = '';
+      document.getElementById('filtre-redacteur').value = 'ALL';
+      document.getElementById('filtre-statut').value = 'ALL';
+      appliquerFiltresDevis();
+    }
+    function trierDevis(c) {
+      quoteFilters.sortOrder = (quoteFilters.sortBy === c && quoteFilters.sortOrder === 'asc') ? 'desc' : 'asc';
+      quoteFilters.sortBy = c;
+      appliquerFiltresDevis();
+    }
+
+    async function changerStatutDevis(id, nouveauStatut) {
+      if (!supabaseClient) return;
+      const { error } = await supabaseClient.from('quotes').update({ statut: nouveauStatut }).eq('id', id);
+      if (error) alert("Erreur Supabase : " + error.message);
+      chargerToutesDonnees();
+    }
+
+    function openModalNouveauDevis() {
+      document.getElementById('modal-nouveau-devis').classList.remove('hidden');
+      document.getElementById('dev-numero').value = 'DEV-2026-' + Math.floor(100 + Math.random() * 900);
+    }
+    function closeModalNouveauDevis() { document.getElementById('modal-nouveau-devis').classList.add('hidden'); }
+    function calculerTTC() {
+      const ht = parseFloat(document.getElementById('dev-ht').value) || 0;
+      document.getElementById('dev-ttc').value = (ht * 1.20).toFixed(2);
+    }
+
+    async function soumettreDevis(e) {
+      e.preventDefault();
+      if (!supabaseClient) return;
+
+      const num = document.getElementById('dev-numero').value;
+      const ht = parseFloat(document.getElementById('dev-ht').value) || 0;
+      const ttc = parseFloat(document.getElementById('dev-ttc').value) || (ht * 1.20);
+      const idClient = document.getElementById('dev-id-client').value || ('CLI-' + Math.floor(1000 + Math.random() * 9000));
+
+      const newQuote = {
+        id: 'DEV-' + Date.now().toString().slice(-6),
+        organization_id: ORG_ID_MADELINE,
+        redacteur: document.getElementById('dev-redacteur').value,
+        numero: num,
+        id_client: idClient,
+        nom_client: document.getElementById('dev-client').value,
+        intitule: document.getElementById('dev-intitule').value,
+        montant_ht: ht,
+        montant_ttc: ttc,
+        statut: 'ENVOYE',
+        date_emission: new Date().toISOString().split('T')[0],
+        prochaine_relance: new Date(Date.now() + 7*24*60*60*1000).toISOString().split('T')[0],
+        niveau_relance: 'J+7'
+      };
+
+      const { error } = await supabaseClient.from('quotes').insert([newQuote]);
+      if (!error) {
+        closeModalNouveauDevis();
+        alert("✅ Devis enregistré sur Supabase !");
+        chargerToutesDonnees();
+      } else {
+        alert("Erreur Supabase : " + error.message);
+      }
+    }
+
+    // ================= MODALE RELANCE DEVIS =================
+    function ouvrirModalRelance(numDevis) {
+      const q = globalQuotes.find(item => String(item.numero) === String(numDevis));
+      if (!q) return;
+      devisEnRelance = q;
+
+      document.getElementById('relance-modal-num').innerText = q.numero;
+      document.getElementById('relance-modal-client').innerText = `${q.nom_client} (${q.intitule})`;
+
+      const nowStr = new Date().toISOString().split('T')[0];
+      document.getElementById('relance-date-faite').value = nowStr;
+      document.getElementById('relance-delai-select').value = "7";
+      calculerProchaineDateRelance();
+      document.getElementById('modal-email-dest').value = q.email || '';
+      document.getElementById('modal-email-sujet').value = `Relance devis ${q.numero} - ${q.intitule}`;
+      document.getElementById('modal-email-body').value = `Bonjour ${q.nom_client},\n\nJe reviens vers vous concernant notre proposition n° ${q.numero} pour vos travaux : "${q.intitule}".\n\nAvez-vous eu l'opportunité de l'examiner ? Nos équipes restent à votre entière disposition.\n\nBien cordialement,\nLucas AKIAN-HUGUES\nYVES Madeline SA`;
+
+      document.getElementById('modal-email').classList.remove('hidden');
+    }
+    function closeModalEmail() { document.getElementById('modal-email').classList.add('hidden'); }
+    function toggleModeRelance() {
+      const mode = document.getElementById('relance-mode').value;
+      document.getElementById('section-email-champs').classList.toggle('hidden', mode !== 'EMAIL');
+    }
+    function calculerProchaineDateRelance() {
+      const dateFaite = document.getElementById('relance-date-faite').value;
+      const delai = document.getElementById('relance-delai-select').value;
+      if (!dateFaite || delai === 'CUSTOM') return;
+      const d = new Date(dateFaite);
+      d.setDate(d.getDate() + parseInt(delai, 10));
+      document.getElementById('relance-prochaine-date').value = d.toISOString().split('T')[0];
+    }
+    async function validerRelanceAvecNouveauDelai() {
+      if (!supabaseClient || !devisEnRelance) return;
+      const prochaine = document.getElementById('relance-prochaine-date').value;
+      const delaiChoisi = document.getElementById('relance-delai-select').value;
+      const niveau = delaiChoisi === 'CUSTOM' ? 'Personnalisé' : `J+${delaiChoisi}`;
+
+      const { error } = await supabaseClient.from('quotes').update({
+        statut: 'EN_NEGOCIATION',
+        prochaine_relance: prochaine,
+        niveau_relance: niveau
+      }).eq('id', devisEnRelance.id);
+
+      if (error) {
+        alert("Erreur Supabase : " + error.message);
+        return;
+      }
+
+      closeModalEmail();
+      alert(`✅ Relance enregistrée ! Prochaine relance le ${prochaine}.`);
+      chargerToutesDonnees();
+    }
+
+    // ================= TOURNÉES & CLIENTS =================
+    function definirTourneeAujourdhui(rerender = true) {
+      dateTourneeActive = new Date().toISOString().split('T')[0];
+      const input = document.getElementById('date-tournee-sel');
+      if (input) input.value = dateTourneeActive;
+      if (rerender) rendreVueTerrain();
+    }
+    function changerDateTournee() {
+      dateTourneeActive = document.getElementById('date-tournee-sel').value;
+      rendreVueTerrain();
+    }
+    function afficherToutesTournees() {
+      dateTourneeActive = '';
+      document.getElementById('date-tournee-sel').value = '';
+      rendreVueTerrain();
+    }
+    function toggleReduireTournees() {
+      tourneeSectionsReduites = !tourneeSectionsReduites;
+      const btn = document.getElementById('btn-toggle-reduire');
+      btn.innerHTML = tourneeSectionsReduites 
+        ? '<i class="fa-solid fa-expand mr-1"></i> Tout déplier par date' 
+        : '<i class="fa-solid fa-compress mr-1"></i> Tout réduire par date';
+      document.querySelectorAll('.corps-tournee-date').forEach(el => {
+        el.style.display = tourneeSectionsReduites ? 'none' : 'block';
+      });
+    }
+
+    function rendreVueTerrain() {
+      document.getElementById('compteur-dormants-total').innerText = `${globalDormants.length} client(s) dormant(s)`;
+      document.getElementById('compteur-nouveaux-total').innerText = `${globalNouveaux.length} nouveau(x) prospect(s)`;
+
+      const visitesAffichees = dateTourneeActive 
+        ? globalVisites.filter(v => v.date_tournee === dateTourneeActive)
+        : globalVisites;
+
+      document.getElementById('statut-visites-compteur').innerText = `${visitesAffichees.length} visite(s) affichée(s)`;
+
+      const btnGps = document.getElementById('btn-gps-global');
+      if (visitesAffichees.length >= 2) {
+        btnGps.href = `https://www.google.com/maps/dir/${visitesAffichees.map(v => encodeURIComponent(v.adresse || '')).join('/')}`;
+        btnGps.classList.remove('hidden');
+      } else {
+        btnGps.classList.add('hidden');
+      }
+
+      const container = document.getElementById('container-tournees-groupees');
+      container.innerHTML = '';
+
+      if (visitesAffichees.length === 0) {
+        container.innerHTML = '<p class="text-xs text-slate-400 bg-white p-5 rounded-2xl border">Aucune visite programmée pour cette date.</p>';
+      } else {
+        const groupes = {};
+        visitesAffichees.forEach(v => {
+          const dKey = v.date_tournee || 'Sans date';
+          if (!groupes[dKey]) groupes[dKey] = [];
+          groupes[dKey].push(v);
+        });
+
+        Object.keys(groupes).sort((a,b) => b.localeCompare(a)).forEach((dStr, idx) => {
+          const arr = groupes[dStr];
+          container.innerHTML += `
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+              <div onclick="toggleDateSection('sec-${idx}')" class="cursor-pointer bg-slate-50 hover:bg-slate-100 p-4 border-b border-slate-200 flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                  <i class="fa-solid fa-calendar-day text-emerald-600 text-sm"></i>
+                  <span class="font-extrabold text-xs text-[#101B33]">Tournée du ${esc(dStr)}</span>
+                  <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800">${arr.length} arrêt(s)</span>
+                </div>
+                <i class="fa-solid fa-chevron-down text-xs text-slate-400"></i>
+              </div>
+              <div id="sec-${idx}" class="corps-tournee-date p-4 space-y-3" style="display: ${tourneeSectionsReduites ? 'none' : 'block'};">
+                ${arr.map((v, i) => {
+                  const fait = (v.statut_visite === 'VISITE_EFFECTUEE');
+                  const estNouveau = (v.type_client === 'NOUVEAU' || String(v.id_client || '').includes('NOUV'));
+                  const gpsLink = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(v.adresse || '')}`;
+                  return `
+                    <div class="p-3 bg-slate-50 border border-slate-200 rounded-xl flex flex-col md:flex-row md:items-center justify-between gap-3 text-xs">
+                      <div>
+                        <div class="flex items-center gap-2">
+                          <span class="font-extrabold text-slate-400">#${i+1}</span>
+                          <span onclick="ouvrirFicheClientParNom('${escJs(v.noms)}')" class="font-bold text-sm text-[#101B33] cursor-pointer hover:underline hover:text-emerald-700">${esc(v.noms)}</span>
+                          <span class="px-2 py-0.5 rounded text-[10px] font-bold ${estNouveau ? 'bg-blue-100 text-blue-800 border border-blue-200' : 'bg-amber-100 text-amber-800 border border-amber-200'}">${estNouveau ? 'Nouveau' : 'Dormant'}</span>
+                          <span class="px-2 py-0.5 rounded text-[10px] font-bold ${fait ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-700'}">${fait ? 'Visité' : 'Planifié'}</span>
+                        </div>
+                        <p class="text-slate-600 mt-1">${esc(v.adresse)}</p>
+                        <p class="text-slate-500 text-[11px] mt-0.5">${esc(v.telephone || '-')} • Motif : ${esc(v.motif_visite)}</p>
+                        ${v.personnes_rencontrees ? `<p class="text-emerald-700 font-semibold mt-1"><i class="fa-solid fa-user-check mr-1"></i>Rencontré : ${esc(v.personnes_rencontrees)}</p>` : ''}
+                      </div>
+                      <div class="flex items-center gap-2">
+                        <a href="${gpsLink}" target="_blank" class="px-3 py-1.5 bg-blue-50 text-blue-700 font-bold rounded-lg border border-blue-200 hover:bg-blue-100"><i class="fa-solid fa-location-arrow"></i> GPS</a>
+                        <button onclick="ouvrirCR('${escJs(v.id)}')" class="px-3.5 py-1.5 ${fait ? 'bg-slate-100 text-slate-700' : 'bg-[#16A36A] text-white'} font-bold rounded-lg">${fait ? 'Modifier CR' : 'Saisir CR'}</button>
+                      </div>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+          `;
+        });
+      }
+
+      // Tableau 1 : Clients Dormants
+      const tDorm = document.getElementById('tbody-dormants');
+      tDorm.innerHTML = '';
+      if (errorDormants) {
+        tDorm.innerHTML = `<tr><td colspan="8" class="p-6 text-center text-red-600 font-bold bg-red-50">Erreur Supabase sur clients_dormants : ${esc(errorDormants)}</td></tr>`;
+      } else if (globalDormants.length === 0) {
+        tDorm.innerHTML = '<tr><td colspan="8" class="p-6 text-center text-amber-700 bg-amber-50/40">0 client renvoyé par Supabase sur <strong>clients_dormants</strong> (table vide ou bloquée par une règle RLS).</td></tr>';
+      } else {
+        globalDormants.forEach(d => {
+          const hasV = d.date_derniere_visite && d.date_derniere_visite !== '-';
+          tDorm.innerHTML += `
+            <tr class="hover:bg-slate-50">
+              <td class="px-5 py-3.5 font-bold text-amber-900">${esc(d.id || '-')}</td>
+              <td class="px-5 py-3.5 font-bold"><button onclick="ouvrirFicheClient('${escJs(d.id)}', 'DORMANT')" class="text-left hover:underline text-[#101B33]">${esc(d.noms)}</button></td>
+              <td class="px-5 py-3.5 text-slate-600">${esc(d.adresse)}</td>
+              <td class="px-5 py-3.5 font-medium">${esc(d.telephone || '-')}</td>
+              <td class="px-5 py-3.5 text-center text-slate-600 bg-amber-50/40 border-x">${esc(d.dernier_contact || '-')}</td>
+              <td class="px-5 py-3.5 text-center"><span class="px-2.5 py-1 rounded-full text-xs font-extrabold ${hasV ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-500'}">${esc(d.date_derniere_visite || '-')}</span></td>
+              <td class="px-5 py-3.5 text-slate-500 truncate max-w-xs">${esc(d.notes || '-')}</td>
+              <td class="px-5 py-3.5 text-center"><button onclick="ouvrirModalCreerTournee('${escJs(d.id)}')" class="px-3 py-1.5 bg-amber-600 hover:bg-amber-700 text-white font-bold rounded-lg text-xs">+ En tournée</button></td>
+            </tr>
+          `;
+        });
+      }
+
+      // Tableau 2 : Nouveaux Clients
+      const tNouv = document.getElementById('tbody-nouveaux');
+      tNouv.innerHTML = '';
+      if (errorNouveaux) {
+        tNouv.innerHTML = `<tr><td colspan="8" class="p-6 text-center text-red-600 font-bold bg-red-50">Erreur Supabase sur nouveaux_clients : ${esc(errorNouveaux)}</td></tr>`;
+      } else if (globalNouveaux.length === 0) {
+        tNouv.innerHTML = '<tr><td colspan="8" class="p-6 text-center text-blue-700 bg-blue-50/40">0 prospect renvoyé par Supabase sur <strong>nouveaux_clients</strong> (table vide ou bloquée par une règle RLS).</td></tr>';
+      } else {
+        globalNouveaux.forEach(n => {
+          const hasV = n.date_derniere_visite && n.date_derniere_visite !== '-';
+          tNouv.innerHTML += `
+            <tr class="hover:bg-slate-50">
+              <td class="px-5 py-3.5 font-bold text-blue-900">${esc(n.id || '-')}</td>
+              <td class="px-5 py-3.5 font-bold"><button onclick="ouvrirFicheClient('${escJs(n.id)}', 'NOUVEAU')" class="text-left hover:underline text-[#101B33]">${esc(n.noms)}</button></td>
+              <td class="px-5 py-3.5 text-slate-600">${esc(n.adresse)}</td>
+              <td class="px-5 py-3.5 font-medium">${esc(n.telephone || '-')}</td>
+              <td class="px-5 py-3.5 text-slate-600">${esc(n.email || '-')}</td>
+              <td class="px-5 py-3.5 text-slate-500 truncate max-w-xs">${esc(n.notes || '-')}</td>
+              <td class="px-5 py-3.5 text-center"><span class="px-2.5 py-1 rounded-full text-xs font-extrabold ${hasV ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-500'}">${esc(n.date_derniere_visite || '-')}</span></td>
+              <td class="px-5 py-3.5 text-center"><button onclick="ouvrirModalCreerTournee('${escJs(n.id)}')" class="px-3 py-1.5 bg-blue-700 hover:bg-blue-800 text-white font-bold rounded-lg text-xs">+ En tournée</button></td>
+            </tr>
+          `;
+        });
+      }
+    }
+
+    function toggleDateSection(secId) {
+      const el = document.getElementById(secId);
+      if (el) el.style.display = (el.style.display === 'none') ? 'block' : 'none';
+    }
+
+    // ================= FICHE CLIENT =================
+    function ouvrirFicheClient(idClient, type) {
+      const client = (type === 'DORMANT')
+        ? globalDormants.find(c => String(c.id) === String(idClient))
+        : globalNouveaux.find(c => String(c.id) === String(idClient));
+      if (client) remplirEtAfficherFiche(client, type);
+    }
+    function ouvrirFicheClientParNom(nom) {
+      const nomLow = String(nom || '').toLowerCase();
+      const cDorm = globalDormants.find(item => String(item.noms || '').toLowerCase() === nomLow);
+      if (cDorm) return remplirEtAfficherFiche(cDorm, 'DORMANT');
+      const cNouv = globalNouveaux.find(item => String(item.noms || '').toLowerCase() === nomLow);
+      if (cNouv) return remplirEtAfficherFiche(cNouv, 'NOUVEAU');
+    }
+    function remplirEtAfficherFiche(client, type) {
+      document.getElementById('fiche-client-nom').innerText = client.noms;
+      document.getElementById('fiche-client-id').innerText = `ID : ${client.id}`;
+      document.getElementById('fiche-client-badge').innerText = type === 'DORMANT' ? 'Client Dormant' : 'Nouveau Prospect';
+      document.getElementById('fiche-client-badge').className = type === 'DORMANT' ? 'px-2 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-800' : 'px-2 py-0.5 rounded text-[10px] font-bold bg-blue-100 text-blue-800';
+      document.getElementById('fiche-client-adresse').innerText = client.adresse;
+      document.getElementById('fiche-client-contact').innerText = `${client.telephone || '-'} | ${client.email || '-'}`;
+      document.getElementById('fiche-client-notes').innerText = client.notes || 'Aucune note.';
+
+      const histDiv = document.getElementById('fiche-historique-visites');
+      histDiv.innerHTML = '';
+      const visitesClient = globalVisites.filter(v =>
+        (v.id_client && String(v.id_client) === String(client.id)) ||
+        (v.noms && String(v.noms).toLowerCase() === String(client.noms).toLowerCase())
+      );
+
+      if (visitesClient.length === 0) {
+        histDiv.innerHTML = '<p class="text-xs text-slate-400 p-3 bg-slate-50 rounded text-center">Aucune visite.</p>';
+      } else {
+        visitesClient.forEach(v => {
+          histDiv.innerHTML += `
+            <div class="p-3 bg-white border border-slate-200 rounded-xl space-y-1 text-xs">
+              <div class="flex justify-between font-bold"><span>${esc(v.date_tournee)}</span><span class="text-emerald-700">${esc(v.statut_visite)}</span></div>
+              <p class="text-slate-600"><strong>Motif :</strong> ${esc(v.motif_visite)}</p>
+              ${v.compte_rendu ? `<p class="italic text-slate-500 text-[11px] bg-slate-50 p-2 rounded">"${esc(v.compte_rendu)}"</p>` : ''}
+            </div>
+          `;
+        });
+      }
+      document.getElementById('modal-fiche-client').classList.remove('hidden');
+    }
+    function closeModalFicheClient() { document.getElementById('modal-fiche-client').classList.add('hidden'); }
+
+    // ================= AGENDA SEMAINE =================
+    function getLundi(d) {
+      const date = new Date(d);
+      const jour = date.getDay();
+      const diff = date.getDate() - jour + (jour === 0 ? -6 : 1);
+      return new Date(date.setDate(diff));
+    }
+    function naviguerSemaine(delta) {
+      dateReferenceAgenda.setDate(dateReferenceAgenda.getDate() + (delta * 7));
+      afficherGrilleAgenda();
+    }
+    function revenirSemaineActuelle() {
+      dateReferenceAgenda = new Date();
+      afficherGrilleAgenda();
+    }
+    function afficherGrilleAgenda() {
+      const lundi = getLundi(dateReferenceAgenda);
+      const joursNoms = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi'];
+      const datesSemaine = [];
+      for (let i = 0; i < 6; i++) {
+        const j = new Date(lundi);
+        j.setDate(lundi.getDate() + i);
+        datesSemaine.push({ iso: j.toISOString().split('T')[0], nomJour: joursNoms[i], label: `${j.getDate()}/${j.getMonth()+1}` });
+      }
+
+      document.getElementById('agenda-titre-semaine').innerText = `Semaine du ${datesSemaine[0].label} au ${datesSemaine[5].label} ${lundi.getFullYear()}`;
+      const grille = document.getElementById('grille-agenda-semaine');
+      grille.innerHTML = '';
+
+      let total = 0, faitTotal = 0;
+      datesSemaine.forEach(col => {
+        const rdv = globalVisites.filter(v => v.date_tournee === col.iso);
+        total += rdv.length;
+        const estAuj = (col.iso === new Date().toISOString().split('T')[0]);
+
+        grille.innerHTML += `
+          <div class="bg-white rounded-2xl border ${estAuj ? 'border-2 border-emerald-500 shadow-md' : 'border-slate-200'} overflow-hidden min-h-[420px] flex flex-col">
+            <div class="p-3 ${estAuj ? 'bg-emerald-500 text-white' : 'bg-[#101B33] text-white'} flex justify-between items-center">
+              <span class="font-bold text-xs uppercase">${col.nomJour} ${col.label}</span>
+              <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-slate-800 text-white">${rdv.length}</span>
+            </div>
+            <div class="p-2 space-y-2 flex-1 overflow-y-auto">
+              ${rdv.map((v, i) => {
+                const fait = (v.statut_visite === 'VISITE_EFFECTUEE');
+                if (fait) faitTotal++;
+                const estNouv = (v.type_client === 'NOUVEAU' || String(v.id_client || '').includes('NOUV'));
+                return `
+                  <div class="p-2.5 bg-slate-50 border rounded-xl space-y-1.5 text-xs">
+                    <div class="flex justify-between items-center">
+                      <span class="font-bold text-[10px] text-slate-500">#${i+1}</span>
+                      <span class="px-1.5 py-0.2 rounded text-[9px] font-bold ${estNouv ? 'bg-blue-100 text-blue-800' : 'bg-amber-100 text-amber-800'}">${estNouv ? 'Nouveau' : 'Dormant'}</span>
+                    </div>
+                    <p onclick="ouvrirFicheClientParNom('${escJs(v.noms)}')" class="font-bold text-[#101B33] cursor-pointer hover:underline">${esc(v.noms)}</p>
+                    <p class="text-slate-500 text-[10px] truncate">${esc(v.adresse)}</p>
+                    <div class="flex justify-between items-center pt-1 border-t">
+                      <a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(v.adresse || '')}" target="_blank" class="text-blue-600 font-bold text-[10px]">GPS</a>
+                      <button onclick="ouvrirCR('${escJs(v.id)}')" class="px-2 py-0.5 bg-slate-200 rounded text-[10px] font-bold">${fait ? 'CR' : 'Saisir'}</button>
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        `;
+      });
+
+      document.getElementById('agenda-sous-titre-stats').innerText = `${total} passage(s) planifié(s) • ${faitTotal} visite(s) effectuée(s)`;
+    }
+
+    // EXTRACTION DU CR HEBDOMADAIRE
+    let dernierExport = [];
+    function exporterCompteRenduSemaine() {
+      const lundi = getLundi(dateReferenceAgenda);
+      const dates = new Set();
+      for (let i = 0; i < 6; i++) {
+        const d = new Date(lundi);
+        d.setDate(lundi.getDate() + i);
+        dates.add(d.toISOString().split('T')[0]);
+      }
+
+      dernierExport = globalVisites.filter(v => dates.has(v.date_tournee) && v.statut_visite === 'VISITE_EFFECTUEE');
+      document.getElementById('export-sous-titre-semaine').innerText = `YVES Madeline SA • Lucas AKIAN-HUGUES`;
+
+      let txt = `RAPPORT DES VISITES - YVES MADELINE SA\nCommercial : Lucas AKIAN-HUGUES\nTotal visites : ${dernierExport.length}\n\n`;
+      dernierExport.forEach((v, idx) => {
+        txt += `[#${idx+1}] Date : ${v.date_tournee} | Client : ${v.noms} | Adresse : ${v.adresse}\nMotif : ${v.motif_visite} | Rencontré : ${v.personnes_rencontrees || '-'}\nCompte-rendu : ${v.compte_rendu || '-'}\n----------------------------------------------------\n`;
+      });
+
+      document.getElementById('export-texte-preview').innerText = txt;
+      document.getElementById('modal-export-cr').classList.remove('hidden');
+    }
+    function closeModalExportCR() { document.getElementById('modal-export-cr').classList.add('hidden'); }
+    function copierRapportTexte() {
+      navigator.clipboard.writeText(document.getElementById('export-texte-preview').innerText);
+      alert("Copié dans le presse-papier !");
+    }
+    function telechargerExportCSV() {
+      if (dernierExport.length === 0) { alert("Aucune visite."); return; }
+      let csv = "\uFEFFDate;Client;Adresse;Telephone;Personnes;Motif;Compte_Rendu\n";
+      dernierExport.forEach(v => {
+        csv += `${v.date_tournee};"${v.noms}";"${v.adresse}";"${v.telephone||''}";"${v.personnes_rencontrees||''}";"${v.motif_visite}";"${v.compte_rendu||''}"\n`;
+      });
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `CR_Semaine_${new Date().toISOString().split('T')[0]}.csv`;
+      a.click();
+    }
+
+    // ACTIONS TOURNÉES & CR
+    function toggleSectionNouveauRdv() {
+      document.getElementById('section-nouveau-rdv').classList.toggle('hidden', !document.getElementById('cr-nouveau-rdv-check').checked);
+      if (document.getElementById('cr-nouveau-rdv-check').checked) {
+        document.getElementById('cr-nouveau-rdv-date').value = new Date(Date.now() + 7*24*60*60*1000).toISOString().split('T')[0];
+      }
+    }
+    function ouvrirModalCreerTournee(idPreselect) {
+      document.getElementById('tournee-date').value = dateTourneeActive || new Date().toISOString().split('T')[0];
+      const c = document.getElementById('checklist-clients');
+      c.innerHTML = '';
+      const list = [...globalDormants.map(d=>({...d, type:'DORMANT'})), ...globalNouveaux.map(n=>({...n, type:'NOUVEAU'}))];
+      list.forEach(cl => {
+        const checked = idPreselect && String(cl.id) === String(idPreselect) ? 'checked' : '';
+        c.innerHTML += `
+          <label class="flex items-center gap-3 p-2 hover:bg-slate-50 cursor-pointer client-check-row" data-type="${cl.type}">
+            <input type="checkbox" value="${esc(cl.id)}" data-type="${cl.type}" ${checked} onchange="actualiserCompteurSelection()" class="w-4 h-4 rounded text-emerald-600">
+            <div class="text-xs">
+              <span class="font-bold">${esc(cl.noms)}</span>
+              <span class="px-1.5 py-0.2 rounded text-[9px] font-bold ${cl.type==='NOUVEAU'?'bg-blue-100 text-blue-800':'bg-amber-100 text-amber-800'}">${cl.type}</span>
+              <span class="text-slate-500 block text-[11px]">${esc(cl.adresse)}</span>
+            </div>
+          </label>
+        `;
+      });
+      actualiserCompteurSelection();
+      document.getElementById('modal-creer-tournee').classList.remove('hidden');
+    }
+    function closeModalCreerTournee() { document.getElementById('modal-creer-tournee').classList.add('hidden'); }
+    function actualiserCompteurSelection() {
+      const n = document.querySelectorAll('#checklist-clients input[type="checkbox"]:checked').length;
+      document.getElementById('compteur-selection').innerText = `${n} client(s) sélectionné(s)`;
+    }
+    function filtrerChecklistType(type) {
+      document.querySelectorAll('.client-check-row').forEach(r => {
+        r.style.display = (type === 'ALL' || r.getAttribute('data-type') === type) ? 'flex' : 'none';
+      });
+    }
+    function filtrerChecklistTexte() {
+      const q = document.getElementById('recherche-checklist').value.toLowerCase();
+      document.querySelectorAll('.client-check-row').forEach(r => {
+        r.style.display = r.innerText.toLowerCase().includes(q) ? 'flex' : 'none';
+      });
+    }
+    async function soumettreCreationTournee(e) {
+      e.preventDefault();
+      if (!supabaseClient) return;
+      const coches = Array.from(document.querySelectorAll('#checklist-clients input[type="checkbox"]:checked')).map(i => ({
+        id: i.value,
+        type: i.getAttribute('data-type')
+      }));
+      if (coches.length === 0) { alert("Cochez au moins un client."); return; }
+
+      const dateT = document.getElementById('tournee-date').value;
+      const motif = document.getElementById('tournee-motif').value;
+      const allC = [...globalDormants.map(d=>({...d, type:'DORMANT'})), ...globalNouveaux.map(n=>({...n, type:'NOUVEAU'}))];
+
+      const toInsert = coches.map(sel => {
+        const c = allC.find(item => String(item.id) === String(sel.id) && item.type === sel.type);
+        if (!c) return null;
+        return {
+          id: 'VIS-' + Math.floor(1000 + Math.random() * 9000),
+          organization_id: ORG_ID_MADELINE,
+          date_tournee: dateT,
+          redacteur: document.getElementById('tournee-redacteur').value || 'Lucas AKIAN-HUGUES',
+          id_client: c.id,
+          noms: c.noms,
+          adresse: c.adresse,
+          statut_visite: 'PLANIFIE',
+          motif_visite: motif,
+          telephone: c.telephone,
+          email: c.email,
+          type_client: c.type
+        };
+      }).filter(Boolean);
+
+      const { error } = await supabaseClient.from('tournees').insert(toInsert);
+      if (error) {
+        alert("Erreur Supabase : " + error.message);
+        return;
+      }
+      closeModalCreerTournee();
+      alert("✅ Tournée générée sur Supabase !");
+      chargerToutesDonnees();
+    }
+
+    // MODALE VISITE PONCTUELLE
+    function ouvrirModalVisitePonctuelle() {
+      document.getElementById('vp-date').value = new Date().toISOString().split('T')[0];
+      const sel = document.getElementById('vp-select-client');
+      sel.innerHTML = '<option value="">-- Saisie libre --</option>';
+      globalDormants.forEach(d => {
+        sel.innerHTML += `<option value="DORMANT|${esc(d.id)}">[Dormant] ${esc(d.noms)}</option>`;
+      });
+      globalNouveaux.forEach(n => {
+        sel.innerHTML += `<option value="NOUVEAU|${esc(n.id)}">[Nouveau] ${esc(n.noms)}</option>`;
+      });
+      document.getElementById('vp-id-client').value = '';
+      document.getElementById('vp-type-client').value = 'NOUVEAU';
+      document.getElementById('vp-noms').value = '';
+      document.getElementById('vp-adresse').value = '';
+      document.getElementById('vp-tel').value = '';
+      document.getElementById('vp-email').value = '';
+      document.getElementById('vp-personnes').value = '';
+      document.getElementById('vp-notes').value = '';
+      document.getElementById('modal-visite-ponctuelle').classList.remove('hidden');
+    }
+    function closeModalVisitePonctuelle() {
+      document.getElementById('modal-visite-ponctuelle').classList.add('hidden');
+    }
+    function preRemplirVisitePonctuelle() {
+      const val = document.getElementById('vp-select-client').value;
+      if (!val) {
+        document.getElementById('vp-id-client').value = '';
+        document.getElementById('vp-type-client').value = 'NOUVEAU';
+        return;
+      }
+      const [type, id] = val.split('|');
+      const list = type === 'DORMANT' ? globalDormants : globalNouveaux;
+      const cl = list.find(c => String(c.id) === String(id));
+      if (!cl) return;
+      document.getElementById('vp-id-client').value = cl.id;
+      document.getElementById('vp-type-client').value = type;
+      document.getElementById('vp-noms').value = cl.noms;
+      document.getElementById('vp-adresse').value = cl.adresse;
+      document.getElementById('vp-tel').value = cl.telephone === '-' ? '' : cl.telephone;
+      document.getElementById('vp-email').value = cl.email || '';
+    }
+    async function soumettreVisitePonctuelle(e) {
+      e.preventDefault();
+      if (!supabaseClient) return;
+      const dateV = document.getElementById('vp-date').value;
+      const idClient = document.getElementById('vp-id-client').value || null;
+      const typeClient = document.getElementById('vp-type-client').value || 'NOUVEAU';
+      const tel = document.getElementById('vp-tel').value;
+      const email = document.getElementById('vp-email').value;
+
+      const { error } = await supabaseClient.from('tournees').insert([{
+        id: 'VIS-' + Math.floor(1000 + Math.random() * 9000),
+        organization_id: ORG_ID_MADELINE,
+        date_tournee: dateV,
+        redacteur: document.getElementById('vp-redacteur').value || 'Lucas AKIAN-HUGUES',
+        id_client: idClient,
+        noms: document.getElementById('vp-noms').value,
+        adresse: document.getElementById('vp-adresse').value,
+        statut_visite: 'VISITE_EFFECTUEE',
+        motif_visite: document.getElementById('vp-motif').value,
+        personnes_rencontrees: document.getElementById('vp-personnes').value,
+        telephone: tel,
+        email: email,
+        compte_rendu: document.getElementById('vp-notes').value,
+        type_client: typeClient,
+        date_saisie: new Date().toISOString()
+      }]);
+
+      if (error) {
+        alert("Erreur Supabase : " + error.message);
+        return;
+      }
+
+      if (idClient) {
+        const tableClient = typeClient === 'NOUVEAU' ? 'nouveaux_clients' : 'clients_dormants';
+        const m = metaTables[tableClient];
+        await supabaseClient.from(tableClient).update({
+          [m.visiteCol]: dateV,
+          [m.telCol]: tel,
+          [m.emailCol]: email
+        }).eq(m.idCol, idClient);
+      }
+
+      closeModalVisitePonctuelle();
+      alert("✅ Visite ponctuelle enregistrée sur Supabase !");
+      chargerToutesDonnees();
+    }
+
+    // MODALE COMPTE-RENDU (CR)
+    function ouvrirCR(id) {
+      const v = globalVisites.find(item => String(item.id) === String(id));
+      if (!v) return;
+      document.getElementById('cr-id').value = v.id;
+      document.getElementById('cr-nom').innerText = v.noms;
+      document.getElementById('cr-adresse').innerText = v.adresse;
+      document.getElementById('cr-motif').value = v.motif_visite || 'Prospection';
+      document.getElementById('cr-personnes').value = v.personnes_rencontrees || '';
+      document.getElementById('cr-tel').value = v.telephone || '';
+      document.getElementById('cr-email').value = v.email || '';
+      document.getElementById('cr-notes').value = v.compte_rendu || '';
+      document.getElementById('cr-nouveau-rdv-check').checked = false;
+      document.getElementById('section-nouveau-rdv').classList.add('hidden');
+      document.getElementById('modal-cr').classList.remove('hidden');
+    }
+    function closeModalCR() { document.getElementById('modal-cr').classList.add('hidden'); }
+    async function soumettreCR(e) {
+      e.preventDefault();
+      if (!supabaseClient) return;
+
+      const idV = document.getElementById('cr-id').value;
+      const v = globalVisites.find(item => String(item.id) === String(idV));
+      const tel = document.getElementById('cr-tel').value;
+      const email = document.getElementById('cr-email').value;
+
+      const { error } = await supabaseClient.from('tournees').update({
+        statut_visite: 'VISITE_EFFECTUEE',
+        motif_visite: document.getElementById('cr-motif').value,
+        personnes_rencontrees: document.getElementById('cr-personnes').value,
+        telephone: tel,
+        email: email,
+        compte_rendu: document.getElementById('cr-notes').value,
+        date_saisie: new Date().toISOString()
+      }).eq('id', idV);
+
+      if (error) {
+        alert("Erreur Supabase : " + error.message);
+        return;
+      }
+
+      if (v && v.id_client) {
+        const tableClient = (v.type_client === 'NOUVEAU' || String(v.id_client).includes('NOUV')) ? 'nouveaux_clients' : 'clients_dormants';
+        const m = metaTables[tableClient];
+        await supabaseClient.from(tableClient).update({
+          [m.visiteCol]: v.date_tournee,
+          [m.telCol]: tel,
+          [m.emailCol]: email
+        }).eq(m.idCol, v.id_client);
+      }
+
+      if (document.getElementById('cr-nouveau-rdv-check').checked) {
+        const dateNext = document.getElementById('cr-nouveau-rdv-date').value;
+        const motifNext = document.getElementById('cr-nouveau-rdv-motif').value;
+        await supabaseClient.from('tournees').insert([{
+          id: 'VIS-' + Math.floor(1000 + Math.random() * 9000),
+          organization_id: ORG_ID_MADELINE,
+          date_tournee: dateNext,
+          redacteur: 'Lucas AKIAN-HUGUES',
+          id_client: v.id_client,
+          noms: v.noms,
+          adresse: v.adresse,
+          statut_visite: 'PLANIFIE',
+          motif_visite: motifNext,
+          telephone: tel,
+          email: email,
+          type_client: v.type_client
+        }]);
+      }
+
+      closeModalCR();
+      alert("✅ Compte-rendu enregistré sur Supabase !");
+      chargerToutesDonnees();
+    }
+
+    // AJOUT CLIENTS DANS SUPABASE
+    function openModalAddNouveauClient() { document.getElementById('modal-add-nouveau-client').classList.remove('hidden'); }
+    function closeModalAddNouveauClient() { document.getElementById('modal-add-nouveau-client').classList.add('hidden'); }
+    async function soumettreNouveauClient(e) {
+      e.preventDefault();
+      if (!supabaseClient) return;
+      const nouv = {
+        id: 'NOUV-' + Math.floor(100 + Math.random() * 900),
+        organization_id: ORG_ID_MADELINE,
+        noms: document.getElementById('nouv-noms').value,
+        adresse: document.getElementById('nouv-adresse').value,
+        telephone: document.getElementById('nouv-tel').value,
+        email: document.getElementById('nouv-email').value,
+        notes: document.getElementById('nouv-notes').value
+      };
+      const { error } = await supabaseClient.from('nouveaux_clients').insert([nouv]);
+      if (error) {
+        alert("Erreur Supabase : " + error.message);
+        return;
+      }
+      closeModalAddNouveauClient();
+      chargerToutesDonnees();
+    }
+
+    function openModalAddDormant() { document.getElementById('modal-add-dormant').classList.remove('hidden'); }
+    function closeModalAddDormant() { document.getElementById('modal-add-dormant').classList.add('hidden'); }
+    async function soumettreDormant(e) {
+      e.preventDefault();
+      if (!supabaseClient) return;
+      const dorm = {
+        id: 'DORM-' + Math.floor(100 + Math.random() * 900),
+        organization_id: ORG_ID_MADELINE,
+        noms: document.getElementById('d-noms').value,
+        adresse: document.getElementById('d-adresse').value,
+        telephone: document.getElementById('d-tel').value,
+        email: document.getElementById('d-email').value,
+        notes: document.getElementById('d-notes').value
+      };
+      const { error } = await supabaseClient.from('clients_dormants').insert([dorm]);
+      if (error) {
+        alert("Erreur Supabase : " + error.message);
+        return;
+      }
+      closeModalAddDormant();
+      chargerToutesDonnees();
+    }
+
+    // SUIVI DES VISITES STATISTIQUES
+    function calculerEtRendreStatsSuivi() {
+      const faites = globalVisites.filter(v => v.statut_visite === 'VISITE_EFFECTUEE');
+      document.getElementById('kpi-visites-faites').innerText = faites.length;
+
+      const prospectsUniques = new Set(faites.map(v => String(v.noms || '').toLowerCase()));
+      document.getElementById('kpi-prospects-uniques').innerText = prospectsUniques.size;
+
+      const clientsAvecDevis = new Set(globalQuotes.map(q => String(q.nom_client || '').toLowerCase()));
+      let convertis = 0;
+      prospectsUniques.forEach(p => { if (clientsAvecDevis.has(p)) convertis++; });
+
+      const taux = prospectsUniques.size > 0 ? Math.round((convertis / prospectsUniques.size) * 100) : 0;
+      document.getElementById('kpi-taux-devis').innerText = `${taux} %`;
+      document.getElementById('kpi-devis-ratio').innerText = `${convertis} sur ${prospectsUniques.size}`;
+
+      const totalHT = globalQuotes.reduce((acc, q) => acc + (Number(q.montant_ht) || 0), 0);
+      document.getElementById('kpi-montant-devis-terrain').innerText = `${totalHT.toLocaleString('fr-FR')} € HT`;
+
+      const moisMap = {};
+      faites.forEach(v => {
+        if (v.date_tournee) {
+          const m = String(v.date_tournee).slice(0, 7);
+          moisMap[m] = (moisMap[m] || 0) + 1;
+        }
+      });
+
+      const tbody = document.getElementById('tbody-stats-mois');
+      tbody.innerHTML = '';
+      const moisKeys = Object.keys(moisMap).sort().reverse();
+
+      if (moisKeys.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="5" class="p-6 text-center text-slate-400">Aucune visite enregistrée dans Supabase pour le moment.</td></tr>';
+      } else {
+        moisKeys.forEach(m => {
+          tbody.innerHTML += `
+            <tr class="hover:bg-slate-50">
+              <td class="px-5 py-3.5 font-bold">${esc(m)}</td>
+              <td class="px-5 py-3.5 text-center font-bold text-emerald-700">${moisMap[m]}</td>
+              <td class="px-5 py-3.5 text-center text-slate-500">-</td>
+              <td class="px-5 py-3.5 text-center font-bold text-purple-700">${convertis}</td>
+              <td class="px-5 py-3.5 font-bold text-right">${taux}%</td>
+            </tr>
+          `;
+        });
+      }
+    }
+  </script>
+</body>
+</html>
